@@ -29,13 +29,16 @@
 #define MAX_PARTS 6
 
 const char Version[] __attribute__((used)) =
-    "$VER: CompareVersion 1.0 (30.11.2026)";
+    "$VER: CompareVersion 1.1 (30.11.2026)";
 
 /* the numbers of the file's $VER string; FALSE if none */
 static BOOL ReadVersion(const char *path, LONG *num)
 {
+    /* static, not on the stack: the Installer's (run) gives a command a
+       4 KB stack, and this buffer alone overflowed it (Software Failure
+       80000004, reported with Install-markdown_dt) */
+    static UBYTE buf[4096 + 64];
     BPTR fh;
-    UBYTE buf[4096 + 64];
     LONG len, keep = 0, i, n;
     BOOL found = FALSE;
 
