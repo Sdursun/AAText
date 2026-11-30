@@ -28,4 +28,11 @@ BOOL arc_Extract(const char *archive, const char *member, const char *dest,
  */
 BOOL arc_FindText(const char *archive, const char *marker, const char *dest);
 
+/*
+ * arc_Extract() keeps the last cabinet folder it unpacked (about 1 MB
+ * for a Microsoft installer), for the next font of the same folder;
+ * this frees it. Call it when the archives are deleted or at the end.
+ */
+void arc_FreeCache(void);
+
 #endif

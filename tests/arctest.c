@@ -85,6 +85,7 @@ int main(void)
                    (unsigned long)((t1.ev_lo - t0.ev_lo) / (freq / 1000)));
         }
     }
+    arc_FreeCache();
     CloseDevice((struct IORequest *)&tr);
     FreeArgs(rda);
     return rc;

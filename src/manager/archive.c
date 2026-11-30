@@ -35,7 +35,29 @@ struct Arc
     BOOL zopen;
     char *error;
     LONG errlen;
+    const char *path;               /* the archive's file name */
 };
+
+/*
+ * The last cabinet folder unpacked: the Microsoft installers keep the
+ * four styles of a family in one LZX folder, so the next font of the
+ * same installer is copied from here instead of being unpacked again.
+ * Known by the archive's name, size and date and the folder's number.
+ */
+static struct
+{
+    char path[256];
+    ULONG size, folder, outlen;
+    struct DateStamp date;
+    UBYTE *out;
+} cache;
+
+void arc_FreeCache(void)
+{
+    if (cache.out)
+        FreeVec(cache.out);
+    memset(&cache, 0, sizeof(cache));
+}
 
 static BOOL Fail(struct Arc *a, const char *why)
 {
@@ -380,7 +402,16 @@ static BOOL Cab(struct Arc *a, const char *member)
     ULONG rfolder = 0, rdata = 0;
     UBYTE *buf, *cab, *p, *end;
     BOOL ok = FALSE;
+    struct DateStamp date;
+    struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
 
+    memset(&date, 0, sizeof(date));
+    if (fib)
+    {
+        if (ExamineFH(a->in, fib))
+            date = fib->fib_Date;
+        FreeDosObject(DOS_FIB, fib);
+    }
     if (!(buf = ReadWhole(a, &size)))
         return Fail(a, "cannot read the archive");
     if (!(cab = FindCab(buf, size)))
@@ -444,6 +475,13 @@ static BOOL Cab(struct Arc *a, const char *member)
                 Fail(a, "the cabinet is damaged");
                 break;
             }
+            if (cache.out && cache.size == size && cache.folder == ifold &&
+                cache.outlen == outlen && !strcmp(cache.path, a->path) &&
+                !CompareDates(&cache.date, &date))
+            {
+                ok = WriteOut(a, cache.out + foff, fsize);  /* unpacked before */
+                break;
+            }
             in = AllocVec(inlen + 2 * nblocks + 2, MEMF_ANY | MEMF_CLEAR);
             out = AllocVec(outlen ? outlen : 1, MEMF_ANY);
             ulen = AllocVec(nblocks * sizeof(UWORD) + 2, MEMF_ANY);
@@ -488,6 +526,18 @@ static BOOL Cab(struct Arc *a, const char *member)
                 }
                 if (ok)
                     ok = WriteOut(a, out + foff, fsize);
+                /* kept for the other fonts of this folder */
+                if (ok && strlen(a->path) < sizeof(cache.path))
+                {
+                    arc_FreeCache();
+                    strcpy(cache.path, a->path);
+                    cache.size = size;
+                    cache.date = date;
+                    cache.folder = ifold;
+                    cache.outlen = outlen;
+                    cache.out = out;
+                    out = NULL;
+                }
             }
             FreeVec(in);
             FreeVec(out);
@@ -577,6 +627,7 @@ BOOL arc_Extract(const char *archive, const char *member, const char *dest,
     memset(&a, 0, sizeof(a));
     a.error = error;
     a.errlen = len;
+    a.path = archive;
     error[0] = 0;
     if (!(a.in = Open((CONST_STRPTR)archive, MODE_OLDFILE)))
         return Fail(&a, "cannot open the archive");

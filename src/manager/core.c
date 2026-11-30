@@ -635,6 +635,7 @@ void mc_DeleteArchives(void)
     char path[256];
     LONG i;
 
+    arc_FreeCache();
     for (i = 0; i < mcore.numarc; i++)
     {
         ArchivePath(&mcore.arc[i], path, sizeof(path));
