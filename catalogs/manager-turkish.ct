@@ -328,5 +328,7 @@ MSG_DL_MSLICENCE
 Bunlar Microsoft'un "TrueType core fonts for the Web" fontlarıdır;\nSourceForge'daki corefonts projesinden indirilir.\n\nMicrosoft'un bu fontlar için lisansı (kurulum dosyasından) şurada:\n%s\nFontları kullanarak lisansı kabul etmiş olursunuz.
 MSG_DL_MSLICENCE_GADS
 Kabul et|Lisansı göster|Vazgeç
+MSG_TAKEN
+%ld font kurulmadı: FONTS:'ta "%s" adlı bir font zaten\nvar (daha önce kurulmuş, ya da o adda başka bir font,\nör. başka bir font motoruyla kurulmuş).\n\nOnun yerine yazmak için "Aynı adlı fontların yerine yaz"ı\nişaretleyip yeniden kurun; eski dosyalar .bak olarak\nsaklanır.
 MSG_REPAIR_ASK_NAME
 %ld font onarılsın mı?\n\nAsıl .otag dosyaları .otag.bak olarak saklanır.\nAdı değişen fontlar, Font tercihlerinde ya da onları eski\nadıyla kullanan programlarda yeniden seçilmelidir.

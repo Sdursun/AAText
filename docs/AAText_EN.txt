@@ -597,6 +597,10 @@ History
       ...): Microsoft's installers from SourceForge, unpacked with
       AATextManager's own LZX code after Microsoft's licence was
       accepted.
+      AATextManager: fonts not installed because their name is taken
+      are named in a requester, with what to do; Repair no longer
+      lists a "fixed width" repair that changes nothing (a proportional
+      font marked fixed, colour emoji fonts).
       AATextManager installs fonts under their full names, as Font
       prefs shows them: "Ubuntu Bold" instead of ubuntubold; its Repair
       tab can rename fonts installed before ("Give fonts their full

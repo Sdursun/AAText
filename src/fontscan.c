@@ -428,7 +428,11 @@ static BOOL NameFree(const struct AADiagEntry *e)
     return TRUE;
 }
 
-/* the name aa_FontBaseName() gives e's face, into e->newname (once) */
+/*
+ * What the font file itself says (once): the name aa_FontBaseName()
+ * gives the face, colour emoji or not, fixed width and the space
+ * factor it should have.
+ */
 static void NewName(struct AADiagEntry *e)
 {
     static struct AAFontInfo fi;
@@ -437,8 +441,14 @@ static void NewName(struct AADiagEntry *e)
         return;
     e->namedone = 1;
     e->newname[0] = 0;
-    if (aa_GetFontInfo(e->found[0] ? e->found : e->want, e->facenum, &fi) &&
-        !fi.emoji)
+    e->fontread = aa_GetFontInfo(e->found[0] ? e->found : e->want,
+                                 e->facenum, &fi);
+    if (!e->fontread)
+        return;
+    e->emoji = fi.emoji;
+    e->fixed = fi.fixed != 0;
+    e->spacefactor = fi.spacefactor;
+    if (!fi.emoji)
         aa_FontBaseName(&fi, e->newname, 26);   /* 30 - ".otag" */
 }
 
@@ -466,9 +476,17 @@ ULONG aa_RepairNeeded(struct AADiagEntry *e, const struct AARepair *r)
     if ((r->what & AA_REPAIR_HEIGHT) && e->bboxheight &&
         FreeTypeEngine(e->engine))
         what |= AA_REPAIR_HEIGHT;
+    /* only if the repair changes something: a proportional font the
+       .otag calls fixed (Arial seen), or a fixed one with a narrower
+       advance; not colour emoji fonts (no use as Amiga fonts) */
     if ((r->what & AA_REPAIR_WIDTH) && e->widecells &&
         FreeTypeEngine(e->engine))
-        what |= AA_REPAIR_WIDTH;
+    {
+        NewName(e);
+        if (e->fontread && !e->emoji &&
+            (!e->fixed || e->spacefactor != 0x10000))
+            what |= AA_REPAIR_WIDTH;
+    }
     if ((r->what & AA_REPAIR_NAME) && FreeTypeEngine(e->engine))
     {
         NewName(e);
@@ -592,9 +610,12 @@ static ULONG Apply(const UBYTE *buf, ULONG len, const struct AADiagEntry *e,
     {
         static struct AAFontInfo fi;
 
-        /* the advance from the font itself */
+        /* the advance from the font itself, and whether it is fixed
+           width at all: an .otag that called a proportional font fixed
+           (seen: Arial) kept OT_SpaceFactor 1.0 and stayed listed */
         if (!aa_GetFontInfo(e->found[0] ? e->found : e->want, e->facenum,
                             &fi) ||
+            !aa_OTagSet(&f, OT_IsFixed, fi.fixed ? 1 : 0) ||
             !aa_OTagSet(&f, OT_SpaceFactor, fi.spacefactor))
             return 0;
     }

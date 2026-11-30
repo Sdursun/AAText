@@ -616,6 +616,10 @@ Geçmiş
       Georgia ...): Microsoft'un SourceForge'daki kurulum dosyaları,
       Microsoft'un lisansı kabul edildikten sonra AATextManager'ın kendi
       LZX koduyla açılır.
+      AATextManager: adı dolu olduğu için kurulmayan fontların adı ve ne
+      yapılabileceği bir pencerede söylenir; Onar sekmesi hiçbir şey
+      değiştirmeyecek "sabit genişlik" onarımlarını (sabit diye
+      işaretlenmiş orantılı font, renkli emoji fontları) artık listelemez.
       AATextManager fontları Font tercihlerinde görünecekleri tam
       adlarıyla kurar: ubuntubold yerine "Ubuntu Bold"; Onar sekmesi
       önceden kurulanları yeniden adlandırabilir ("Fontlara tam

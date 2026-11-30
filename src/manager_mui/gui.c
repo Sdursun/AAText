@@ -567,6 +567,15 @@ static void ShowResult(const struct MCResult *r)
                  GetString(MSG_NOTOPEN), r->notopen);
     }
     SetStatus(msg);
+    if (r->skipped)
+    {
+        /* say which name is taken and what to do about it */
+        ULONG args[2];
+
+        args[0] = r->skipped;
+        args[1] = (ULONG)r->taken;
+        Ask(MSG_TITLE, MSG_TAKEN, MSG_UPD_OK, args);
+    }
 }
 
 /* The install settings of the window into in; FALSE: sizes wrong */

@@ -420,6 +420,21 @@ static void ShowResult(const struct MCResult *r)
                  GetString(MSG_NOTOPEN), r->notopen);
     }
     SetStatus(msg);
+    if (r->skipped)
+    {
+        /* say which name is taken and what to do about it */
+        struct EasyStruct es;
+        ULONG args[2];
+
+        args[0] = r->skipped;
+        args[1] = (ULONG)r->taken;
+        es.es_StructSize = sizeof(es);
+        es.es_Flags = 0;
+        es.es_Title = (UBYTE *)GetString(MSG_TITLE);
+        es.es_TextFormat = (UBYTE *)GetString(MSG_TAKEN);
+        es.es_GadgetFormat = (UBYTE *)GetString(MSG_UPD_OK);
+        EasyRequestArgs(win, &es, NULL, args);
+    }
 }
 
 /* The install settings of the window into in; FALSE: sizes wrong */

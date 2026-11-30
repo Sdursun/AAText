@@ -132,7 +132,8 @@ void mc_InstallOne(struct AAInstall *in, const char *path, LONG face,
                 snprintf(r->notopen, sizeof(r->notopen), "%s", in->name);
             break;
         case AA_INSTALL_EXISTS:
-            r->skipped++;
+            if (!r->skipped++)
+                snprintf(r->taken, sizeof(r->taken), "%s", in->name);
             break;
         default:
             r->failed++;

@@ -52,7 +52,12 @@ struct AADiagEntry
     UBYTE widecells;                    /* fixed width with OT_SpaceFactor
                                            1.0: cells one em wide
                                            (AATextManager before 0.30) */
-    UBYTE namedone;                     /* newname looked up */
+    /* read from the font file when a repair needs them (once) */
+    UBYTE namedone;                     /* the fields below are set */
+    UBYTE fontread;                     /* the font file could be read */
+    UBYTE emoji;                        /* a colour emoji font */
+    UBYTE fixed;                        /* fixed width, as FreeType says */
+    ULONG spacefactor;                  /* OT_SpaceFactor it should have */
     char  newname[32];                  /* the name AATextManager installs
                                            the face as now ("Ubuntu
                                            Bold"), "" if unknown; for

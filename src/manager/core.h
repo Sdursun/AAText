@@ -102,6 +102,8 @@ struct MCResult
 {
     LONG ok, skipped, failed;
     char notopen[32];       /* installed, but diskfont cannot open it */
+    char taken[32];         /* the first name skipped because a font of
+                               that name is there ("Arial") */
 };
 
 /* Install the font file path (face) with in's settings; counts into r.
