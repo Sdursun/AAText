@@ -622,6 +622,15 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
+0.53  (henüz yayınlanmadı)
+      AATextManager: "Ad doluysa" (Kur sekmesi, İndir sekmesi için de):
+      fontu atla, yerine yaz ya da başka adla kur ("Arial 2"; başka bir
+      arial.ttf varsa dosyası arial_2.ttf olur). Shell: NEWNAME.
+      AATextManager bir Microsoft kurulum dosyasını her font için değil,
+      bütün fontları için bir kez açar (Arial'ın dört stili).
+      Install-AAText 1.3, WinUAE 68060 taklit etse de orada
+      68020/030/040 sürümünü önerir.
+
 0.52  (30.11.2026)
       LIBS:Charsets ve LOCALE:Charsets'teki karakter setleri
       (codesets.library'nin tabloları): "charset windows-1253" vb., ve

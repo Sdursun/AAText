@@ -602,6 +602,16 @@ Please include the output of the debug version:
 History
 -------
 
+0.53  (not released yet)
+      AATextManager: "If the name is taken" (Install tab, also for the
+      Download tab): skip the font, replace it, or install it under
+      another name ("Arial 2"; its file as arial_2.ttf if another
+      arial.ttf is there). Shell: NEWNAME.
+      AATextManager unpacks a Microsoft installer once for all of its
+      fonts (Arial's four styles), not once per font.
+      Install-AAText 1.3 suggests the 68020/030/040 build on WinUAE,
+      also when it emulates a 68060.
+
 0.52  (30.11.2026)
       Character sets from LIBS:Charsets and LOCALE:Charsets (the tables
       of codesets.library): "charset windows-1253" etc., and in the
