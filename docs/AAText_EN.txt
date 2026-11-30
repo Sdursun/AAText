@@ -602,7 +602,7 @@ Please include the output of the debug version:
 History
 -------
 
-0.53  (not released yet)
+0.53  (30.11.2026)
       AATextManager: "If the name is taken" (Install tab, also for the
       Download tab): skip the font, replace it, or install it under
       another name ("Arial 2"; its file as arial_2.ttf if another

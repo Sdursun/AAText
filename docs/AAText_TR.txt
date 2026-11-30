@@ -622,7 +622,7 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
-0.53  (henüz yayınlanmadı)
+0.53  (30.11.2026)
       AATextManager: "Ad doluysa" (Kur sekmesi, İndir sekmesi için de):
       fontu atla, yerine yaz ya da başka adla kur ("Arial 2"; başka bir
       arial.ttf varsa dosyası arial_2.ttf olur). Shell: NEWNAME.

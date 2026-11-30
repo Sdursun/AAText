@@ -60,6 +60,20 @@ and MUI programs — everything that draws text through `graphics.library`.
 
 Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
 
+## Changes in 0.53
+
+- **Install a font under another name.** AATextManager's "Replace fonts of
+  the same name" checkbox became a choice, "If the name is taken": skip the
+  font, replace it (old files kept as .bak), or install it under another
+  name ("Arial 2", its file as `arial_2.ttf` if another `arial.ttf` is
+  there). It applies to the Install and the Download tab; from the Shell
+  `NEWNAME`.
+- **Faster Microsoft fonts.** AATextManager unpacks a Microsoft installer
+  once for all of its fonts (Arial's four styles), not once per font.
+- **Installer:** Install-AAText 1.3 suggests the 68020/030/040 build on
+  WinUAE, also when it emulates a 68060 (the 68060 build is meant for a
+  real one).
+
 ## Changes in 0.52
 
 - **Fix: Install-AAText crashed** (Software Failure 80000004) when it
@@ -308,6 +322,19 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
   ![AATextManager: kurulacak fontlar, bir .ttc'nin her yüzü ayrı satır, seçilen fontun önizlemesiyle](docs/screenshots/aatextmanager.png)
 
 - Bitmap fontlara ve paletli (AGA) ekranlara dokunmaz.
+
+**0.53'teki değişiklikler:**
+
+- **Fontu başka bir adla kurma.** AATextManager'daki "Aynı adlı fontların
+  yerine yaz" kutusu bir seçime dönüştü, "Ad doluysa": fontu atla, yerine
+  yaz (eski dosyalar .bak olarak saklanır) ya da başka bir adla kur
+  ("Arial 2"; başka bir `arial.ttf` varsa dosyası `arial_2.ttf` olur). Kur
+  ve İndir sekmeleri için geçerlidir; Shell'den `NEWNAME`.
+- **Microsoft fontları daha hızlı.** AATextManager bir Microsoft kurulum
+  dosyasını her font için değil, bütün fontları için bir kez açar
+  (Arial'ın dört stili).
+- **Kurulum:** Install-AAText 1.3, WinUAE 68060 taklit etse de orada
+  68020/030/040 sürümünü önerir (68060 sürümü gerçek 68060 içindir).
 
 **0.52'deki değişiklikler:**
 

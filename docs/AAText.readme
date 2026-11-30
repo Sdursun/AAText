@@ -2,7 +2,7 @@ Short:        Antialiased TrueType text, AmigaOS 3.x
 Author:       Serkan Dursun
 Uploader:     Serkan Dursun <blasterreal@gmail.com>
 Type:         util/wb
-Version:      0.52
+Version:      0.53
 Replaces:     util/wb/AAText.lha
 Architecture: m68k-amigaos >= 3.1.0
 Distribution: Aminet
@@ -69,6 +69,10 @@ tested yet; the ReAction GUIs need 3.2, use the MUI ones there.
 Please report your results: https://github.com/Sdursun/AAText/issues
 
 Changes since 0.34
+- 0.53: AATextManager can install a font whose name is taken under
+  another name ("Arial 2"; "If the name is taken", Shell NEWNAME), and
+  unpacks a Microsoft installer once for all of its fonts.
+  Install-AAText suggests the 68020 build on WinUAE.
 - 0.52: Install-AAText no longer crashes when it compares library
   versions (its helper overflowed the Installer's 4 KB stack; 0.49-0.51
   affected). Character sets of LIBS:Charsets/LOCALE:Charsets
