@@ -5,8 +5,14 @@
 #   make DEBUG=1      debug build with serial kprintf output
 #   make test         test programs (build/<cpu>/tests/)
 #   make dist         Aminet archive in dist/
+#   make PNG=0        without CBDT/sbix colour bitmaps (build/<cpu>-nopng)
 #
-# Normally invoked inside Docker via build.ps1.
+# Normally invoked inside Docker via build.ps1. Needs third_party/ from
+# tools/fetch-freetype.sh and tools/fetch-libpng.sh.
+#
+# Version: 2.15.0.<build>. Every link of the library takes the next build
+# number from the file buildnumber; make dist takes one number for all of its
+# builds. BUILDNO=<n> builds with n and leaves buildnumber alone.
 
 PREFIX  ?= /opt/amiga/bin/m68k-amigaos-
 CC      := $(PREFIX)gcc
@@ -22,13 +28,15 @@ FT_VER  := 2.15.0
 # the same FreeType source as AAText's own build
 FT_DIR  ?= ../third_party/freetype-$(FT_VER)
 
-# PNG=1: test build with CBDT/sbix colour bitmaps (libpng + zlib), in
-# build/<cpu>-png
-PNG      ?= 0
+# CBDT/sbix colour bitmaps (Noto Color Emoji) need libpng + zlib
+PNG      ?= 1
 PNG_DIR  ?= ../third_party/libpng-1.6.59
 ZLIB_DIR ?= ../third_party/zlib-1.4
 
-BUILDDIR := build/$(CPU)$(if $(filter 1,$(DEBUG)),-debug,)$(if $(filter 1,$(PNG)),-png,)
+BUILDNO_FILE := buildnumber
+LIB_DATE     := $(shell date +%d.%m.%Y)
+
+BUILDDIR := build/$(CPU)$(if $(filter 1,$(DEBUG)),-debug,)$(if $(filter 1,$(PNG)),,-nopng)
 TARGET   := $(BUILDDIR)/freetype2.library
 
 ARCHFLAGS := -m$(CPU) -noixemul
@@ -88,8 +96,15 @@ vpath %.c $(sort $(dir $(FT_SRCS)))
 
 all: $(TARGET)
 
-$(TARGET): $(LIB_OBJS) $(FT_LIB)
-	$(CC) $(LDFLAGS) -o $@.db $(LIB_OBJS) $(FT_LIB) $(LIBS)
+# the version string (src/libid.c) is compiled at every link, with the
+# build number and today's date
+$(TARGET): $(LIB_OBJS) $(FT_LIB) src/libid.c src/lib.h
+	@n=$(if $(BUILDNO),$(BUILDNO),$$(( $$(cat $(BUILDNO_FILE)) + 1 ))); \
+	$(if $(BUILDNO),,echo $$n > $(BUILDNO_FILE);) \
+	echo "freetype2.library 2.15.0.$$n ($(LIB_DATE))"; \
+	$(CC) $(CFLAGS) -DLIB_BUILD=$$n -DLIB_DATE='"$(LIB_DATE)"' \
+		-c -o $(BUILDDIR)/libid.o src/libid.c
+	$(CC) $(LDFLAGS) -o $@.db $(LIB_OBJS) $(BUILDDIR)/libid.o $(FT_LIB) $(LIBS)
 	$(STRIP) --strip-all -o $@ $@.db
 	@ls -l $@
 
@@ -111,7 +126,7 @@ $(FT_LIB): $(FT_OBJS)
 $(BUILDDIR)/ft/%.o: %.c src/ft2_option.h src/ft2_module.h | $(BUILDDIR)/ft
 	$(CC) $(FT_CFLAGS) -c -o $@ $<
 
-$(BUILDDIR)/png/%.o: $(PNG_DIR)/%.c | $(BUILDDIR)/png
+$(BUILDDIR)/png/%.o: $(PNG_DIR)/%.c src/png/pnglibconf.h | $(BUILDDIR)/png
 	$(CC) $(ARCHFLAGS) -O2 -fomit-frame-pointer -fno-common -Isrc/png \
 		-I$(ZLIB_DIR) -DZ_SOLO -c -o $@ $<
 
@@ -126,13 +141,13 @@ $(BUILDDIR) $(BUILDDIR)/ft $(BUILDDIR)/tests $(BUILDDIR)/png $(BUILDDIR)/zlib:
 	mkdir -p $@
 
 clean:
-	rm -rf build/68020 build/68020-debug build/68060 build/68060-debug \
-		build/68020-png build/68020-debug-png
+	rm -rf build
 
 # ---- test programs (run on the Amiga) ----------------------------------
 
 TESTS := $(BUILDDIR)/tests/ft2info $(BUILDDIR)/tests/ft2bullet $(BUILDDIR)/tests/ft2dfont \
-         $(BUILDDIR)/tests/ft2color $(BUILDDIR)/tests/ft2emoji
+         $(BUILDDIR)/tests/ft2color $(BUILDDIR)/tests/ft2emoji \
+         $(BUILDDIR)/tests/ft2png
 
 test: $(TESTS)
 
@@ -154,11 +169,16 @@ DISTDIR := dist/$(PKG)
 DEV     := $(DISTDIR)/Developer
 TWEMOJI := ../third_party/twemoji
 
+# one build number for the three libraries; they are linked again so all
+# carry it
 dist:
-	$(MAKE) CPU=68020 DEBUG=0
-	$(MAKE) CPU=68060 DEBUG=0
-	$(MAKE) CPU=68020 DEBUG=1
-	$(MAKE) CPU=68020 DEBUG=0 test
+	n=$$(( $$(cat $(BUILDNO_FILE)) + 1 )); echo $$n > $(BUILDNO_FILE); \
+	rm -f build/68020/freetype2.library build/68060/freetype2.library \
+		build/68020-debug/freetype2.library; \
+	$(MAKE) CPU=68020 DEBUG=0 BUILDNO=$$n && \
+	$(MAKE) CPU=68060 DEBUG=0 BUILDNO=$$n && \
+	$(MAKE) CPU=68020 DEBUG=1 BUILDNO=$$n && \
+	$(MAKE) CPU=68020 DEBUG=0 BUILDNO=$$n test
 	rm -rf dist
 	mkdir -p $(DISTDIR)/Libs $(DISTDIR)/Tools $(DISTDIR)/Fonts $(DEV)/Examples
 	cp $(TWEMOJI)/Twemoji.Mozilla.ttf $(DISTDIR)/Fonts/
@@ -173,10 +193,14 @@ dist:
 	cp tests/*.c $(DEV)/Examples/
 	cp docs/freetype2_SDK.txt $(DEV)/
 	cp build/68020/tests/* $(DISTDIR)/Tools/
-	cp docs/freetype2.readme $(DISTDIR)/
+	# the readme's Version line gets this build's number
+	sed "s/^Version: .*/Version:      2.15.0.$$(cat $(BUILDNO_FILE))/" \
+		docs/freetype2.readme > $(DISTDIR)/freetype2.readme
 	cp docs/freetype2.txt $(DISTDIR)/
 	cp $(FT_DIR)/docs/FTL.TXT $(DISTDIR)/FTL.txt
 	cp LICENSE $(DISTDIR)/LICENSE.txt
+	cp $(PNG_DIR)/LICENSE $(DISTDIR)/LICENSE.libpng.txt
+	cp $(ZLIB_DIR)/LICENSE $(DISTDIR)/LICENSE.zlib.txt
 	# acceptance: every example builds from the archive's files alone
 	cd $(DEV) && for f in Examples/*.c; do \
 		$(CC) -m68020 -O2 -noixemul -Wall -Iinclude -o ../../check-ex $$f || exit 1; \
@@ -186,5 +210,5 @@ dist:
 	chmod 755 $(DISTDIR)/Libs/* $(DISTDIR)/Tools/*
 	cd dist && lha ao5 --system-kanji-code=utf8 --archive-kanji-code=latin1 \
 		$(PKG).lha $(PKG)
-	cp docs/freetype2.readme dist/freetype2.readme
+	cp $(DISTDIR)/freetype2.readme dist/freetype2.readme
 	@ls -l dist

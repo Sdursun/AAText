@@ -2,7 +2,7 @@ Short:        FreeType 2.15.0 library + font engine
 Author:       Serkan Dursun
 Uploader:     Serkan Dursun <blasterreal@gmail.com>
 Type:         util/libs
-Version:      2.15
+Version:      2.15.0.1
 Replaces:     util/libs/freetype2.lha
 Architecture: m68k-amigaos >= 3.0.0
 Distribution: Aminet
@@ -49,6 +49,10 @@ What the engine does better than freetype2.library 1.3
 - Colour emoji for programs: COLR fonts render in colour with
   FT_LOAD_COLOR. Included: the Twemoji Mozilla font (1393 emoji,
   CC-BY 4.0) and Tools/ft2emoji, a window that shows them all.
+- New in 2.15.0.1: PNG colour emoji (CBDT/sbix: Noto Color Emoji, Apple
+  Color Emoji) with libpng 1.6.59 and zlib 1.4, at the font's own bitmap
+  sizes (programs scale them; see freetype2_SDK.txt). Tools/ft2png loads
+  and times them. Version strings are now 2.15.0.<build>.
 
 Installation
   Copy LIBS:freetype2.library LIBS:freetype2.library.bak
@@ -85,10 +89,13 @@ Tools
   ft2info    library/FreeType version, font names, text as ASCII art
   ft2bullet  the font engine as diskfont.library uses it
   ft2dfont   a font through diskfont.library, drawn in a window
+  ft2png     PNG colour emoji (CBDT/sbix fonts): load, time, scale
 
 Fonts/Twemoji.Mozilla.ttf: Twemoji art by Twitter, Inc. and others,
 CC-BY 4.0; font by Mozilla, Apache 2.0 (Fonts/Twemoji.Mozilla.LICENSE.txt).
 
 License: FreeType License (FTL.txt) for FreeType, MIT for the library
 around it (LICENSE.txt). Portions of this software are copyright (C) 2026
-The FreeType Project (www.freetype.org). All rights reserved.
+The FreeType Project (www.freetype.org). All rights reserved. libpng:
+PNG Reference Library License version 2 (LICENSE.libpng.txt); zlib:
+zlib license, (C) Jean-loup Gailly and Mark Adler (LICENSE.zlib.txt).

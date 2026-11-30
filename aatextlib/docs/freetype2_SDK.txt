@@ -16,6 +16,8 @@ Contents of Developer/
   freetype2.funcs       all functions in library order, with LVOs
   Examples/ft2emoji.c   all colour emoji of a font in a GadTools window
   Examples/ft2color.c   colour emoji from a COLR font, in a window
+  Examples/ft2png.c     colour bitmap emoji (CBDT/sbix): loads and times
+                        them, scales them down
   Examples/ft2info.c    versions, font names, text as ASCII art
   Examples/ft2bullet.c  the font engine as diskfont.library drives it
   Examples/ft2dfont.c   a font through diskfont.library, Text() and its
@@ -74,7 +76,9 @@ Rules
 
 - Library name and version: OpenLibrary("freetype2.library", 2). Version
   1.x is the old FreeType 2.1 library of FTManager; it has the first 94
-  functions only.
+  functions only. The version string reads 2.15.0.<build>: FreeType
+  2.15.0, then the build number of this library; lib_Version and
+  lib_Revision are 2 and 15.
 - Names: those of freetype2.library on AROS (basename FreeType2):
   <proto/freetype2.h>, the library base FreeType2Base,
   <clib/freetype2_protos.h>, <inline/freetype2.h>, fd/freetype2_lib.fd;
@@ -117,10 +121,11 @@ Renderers: smooth (8-bit antialiasing, also LCD with FT_RENDER_MODE_LCD
 and FT_Library_SetLcdFilter), mono, SDF; hinting with the TrueType
 bytecode interpreter, the autohinter (also "light"), the CFF and Type 1
 hinters. FTC cache subsystem (ftcache.h), stroker, glyph and outline
-functions, FT_Bitmap_* conversions, color palettes and layers.
+functions, FT_Bitmap_* conversions, color palettes and layers. PNG
+(libpng 1.6.59 and zlib 1.4, reading only) for CBDT/sbix colour bitmap
+fonts, since 2.15.0.1.
 
-Not built in: PNG (so no CBDT/sbix colour bitmap fonts), Brotli (WOFF2),
-bzip2, an SVG renderer.
+Not built in: Brotli (WOFF2), bzip2, an SVG renderer.
 
 
 Colour glyphs (emoji)
@@ -158,12 +163,36 @@ What works and what does not:
   Emoji COLRv1)                                API (FT_Get_Color_Glyph_
                                                Paint and others): the
                                                program draws the paints
-  CBDT/CBLC, sbix (PNG bitmaps: Noto Color     no (PNG not built in);
-  Emoji, Apple Color Emoji)                    FT_Load_Char fails
+  CBDT/CBLC, sbix (PNG bitmaps: Noto Color     works (since 2.15.0.1), at
+  Emoji, Apple Color Emoji)                    the font's bitmap sizes
+                                               only, see below
   OpenType SVG                                 no (no SVG renderer)
 
 FT_Palette_Data_Get and FT_Palette_Select choose another palette when a
 font has several (dark mode, for example).
+
+Bitmap colour fonts (CBDT, sbix) hold every emoji as a PNG picture in a
+few fixed sizes ("strikes"); FreeType does not scale them. Choose a
+strike, load, then scale the BGRA bitmap to your text size yourself:
+
+  /* face->num_fixed_sizes strikes, face->available_sizes[i] */
+  FT_Select_Size(face, 0);
+  if (!FT_Load_Glyph(face, gi, FT_LOAD_COLOR) &&
+      face->glyph->bitmap.pixel_mode == FT_PIXEL_MODE_BGRA)
+  {
+      /* premultiplied BGRA at the strike size, e.g. 136x128 for
+         Noto Color Emoji (one strike, 109 ppem) */
+  }
+
+Examples/ft2png.c does this with a simple box filter. Measured on an
+A1200 with PiStorm (Emu68, 68040), font file in RAM:, per glyph:
+
+  Noto Color Emoji (136x128)       decode 2.75 ms, scale to 16 px 0.3 ms
+  a 32 px Noto variant (34x32)     decode 1.1-1.3 ms, scale 0.08 ms
+  Twemoji Mozilla (COLR) 16/32 px  2.9 / 3.7 ms, for comparison
+
+Read from a hard disk instead of RAM: the 32 px variant took about 5 ms
+a glyph (the file is read in parts). Keep decoded glyphs in a cache.
 
 Speed, measured with Tools/ft2color on WinUAE (OS 3.2.3, JIT):
 
@@ -202,4 +231,7 @@ does not contain FreeType code, but if you ship freetype2.library with
 your program, include FTL.txt and the credit "Portions of this software
 are copyright (C) 2026 The FreeType Project (www.freetype.org). All
 rights reserved." The library around FreeType and the examples: MIT
-License (LICENSE.txt), Copyright (c) 2026 Serkan Dursun.
+License (LICENSE.txt), Copyright (c) 2026 Serkan Dursun. The library
+also contains libpng (PNG Reference Library License version 2,
+LICENSE.libpng.txt) and zlib (zlib license, LICENSE.zlib.txt); ship
+those two files with the library as well.

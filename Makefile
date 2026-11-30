@@ -221,7 +221,10 @@ dist:
 	cp $(AATEXTLIB_PKG)/Libs/freetype2.library $(DISTDIR)/AAText/Libs/
 	cp $(AATEXTLIB_PKG)/LICENSE.txt $(DISTDIR)/AAText/LICENSE.aatext.txt
 	cp $(AATEXTLIB_PKG)/FTL.txt $(DISTDIR)/AAText/FTL.txt
-	chmod 644 $(DISTDIR)/AAText/LICENSE.aatext.txt $(DISTDIR)/AAText/FTL.txt
+	cp $(AATEXTLIB_PKG)/LICENSE.libpng.txt $(AATEXTLIB_PKG)/LICENSE.zlib.txt \
+		$(DISTDIR)/AAText/
+	chmod 644 $(DISTDIR)/AAText/LICENSE.aatext.txt $(DISTDIR)/AAText/FTL.txt \
+		$(DISTDIR)/AAText/LICENSE.libpng.txt $(DISTDIR)/AAText/LICENSE.zlib.txt
 	chmod 755 $(DISTDIR)/AAText/Libs/freetype2.library $(DISTDIR)/AAText/AATextManager
 	iconv -f UTF-8 -t ISO-8859-9 docs/AAText_TR.txt > $(DISTDIR)/AAText/AAText_TR.txt
 	# installer script (Turkish strings and paths in ISO-8859-9) and its icon

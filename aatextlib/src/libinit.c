@@ -17,8 +17,6 @@ struct Library *UtilityBase;
 struct FT2Base *FT2Base;
 
 static const char LibName[] = LIB_NAME;
-static const char LibId[] =
-    "$VER: " LIB_NAME " 2.15 (" LIB_DATE ") " LIB_FTVER "\r\n";
 
 /* ---- functions in registers ------------------------------------------- */
 

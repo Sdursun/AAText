@@ -128,8 +128,9 @@ Colour emoji
 ------------
 
 Programs that use FreeType directly can draw colour emoji from COLR
-fonts, e.g. Twemoji Mozilla or Segoe UI Emoji. Fonts with PNG emoji
-(Noto Color Emoji CBDT, Apple Color Emoji) are not supported.
+fonts, e.g. Twemoji Mozilla or Segoe UI Emoji, and since 2.15.0.1 from
+fonts with PNG emoji (Noto Color Emoji CBDT, Apple Color Emoji sbix).
+PNG emoji come in the font's own bitmap sizes; the program scales them.
 
 The archive has Twemoji Mozilla 0.7.0 in Fonts/ (1393 colour emoji;
 https://github.com/mozilla/twemoji-colr). Start Tools/ft2emoji

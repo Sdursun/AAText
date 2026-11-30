@@ -11,7 +11,7 @@
 #undef FT_CONFIG_OPTION_SYSTEM_ZLIB
 #undef FT_CONFIG_OPTION_USE_BZIP2
 #undef FT_CONFIG_OPTION_USE_PNG
-/* test build (make PNG=1): CBDT/sbix colour bitmaps with libpng + zlib */
+/* CBDT/sbix colour bitmaps with libpng + zlib (not with make PNG=0) */
 #ifdef FT2_WITH_PNG
 #define FT_CONFIG_OPTION_USE_PNG
 #endif
