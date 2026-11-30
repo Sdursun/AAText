@@ -60,6 +60,21 @@ and MUI programs — everything that draws text through `graphics.library`.
 
 Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
 
+## Changes in 0.52
+
+- **Fix: Install-AAText crashed** (Software Failure 80000004) when it
+  compared the versions of freetype2.library or harfbuzz.library: its
+  helper `CompareVersion` kept a 4 KB buffer on the stack, and the
+  Installer gives a command only 4 KB. This affected the 0.49 to 0.51
+  packages; please use 0.52 to install or update.
+- **More character sets.** AAText, AATextPrefs and AATextManager also know
+  the 8-bit sets of `LIBS:Charsets` and `LOCALE:Charsets`, where
+  codesets.library keeps its tables: windows-1251 to windows-1258,
+  ISO-8859-7 (Greek), ISO-8859-10, IBM866, Amiga-1251 and others, e.g.
+  `charset windows-1253` in the settings. They are listed after the
+  built-in sets. Hebrew and Arabic letters are drawn one by one from left
+  to right, without joining.
+
 ## Changes in 0.51
 
 - **harfbuzz.library comes with AAText.** The package carries
@@ -293,6 +308,21 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
   ![AATextManager: kurulacak fontlar, bir .ttc'nin her yüzü ayrı satır, seçilen fontun önizlemesiyle](docs/screenshots/aatextmanager.png)
 
 - Bitmap fontlara ve paletli (AGA) ekranlara dokunmaz.
+
+**0.52'deki değişiklikler:**
+
+- **Düzeltme: Install-AAText çöküyordu** (Software Failure 80000004):
+  freetype2.library ya da harfbuzz.library sürümlerini karşılaştırırken
+  yardımcısı `CompareVersion` yığında 4 KB'lık bir tampon tutuyordu,
+  Installer ise bir komuta yalnızca 4 KB yığın verir. 0.49-0.51 paketleri
+  bundan etkilenir; kurmak ya da güncellemek için 0.52'yi kullanın.
+- **Daha çok karakter seti.** AAText, AATextPrefs ve AATextManager,
+  codesets.library'nin tablolarını tuttuğu `LIBS:Charsets` ve
+  `LOCALE:Charsets` içindeki 8 bitlik setleri de tanır: windows-1251'den
+  windows-1258'e, ISO-8859-7 (Yunanca), ISO-8859-10, IBM866, Amiga-1251
+  ve diğerleri, ör. ayarlarda `charset windows-1253`. Yerleşik setlerden
+  sonra listelenirler. İbranice ve Arapça harfler tek tek, soldan sağa ve
+  birleşmeden çizilir.
 
 **0.51'deki değişiklikler:**
 

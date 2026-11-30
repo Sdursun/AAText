@@ -598,7 +598,7 @@ Please include the output of the debug version:
 History
 -------
 
-0.52  (not released yet)
+0.52  (30.11.2026)
       Character sets from LIBS:Charsets and LOCALE:Charsets (the tables
       of codesets.library): "charset windows-1253" etc., and in the
       lists of AATextPrefs and AATextManager.

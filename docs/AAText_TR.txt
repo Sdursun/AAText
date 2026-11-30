@@ -618,7 +618,7 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
-0.52  (henüz yayınlanmadı)
+0.52  (30.11.2026)
       LIBS:Charsets ve LOCALE:Charsets'teki karakter setleri
       (codesets.library'nin tabloları): "charset windows-1253" vb., ve
       AATextPrefs ile AATextManager'ın listelerinde.

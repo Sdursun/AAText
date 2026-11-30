@@ -2,7 +2,7 @@ Short:        Antialiased TrueType text, AmigaOS 3.x
 Author:       Serkan Dursun
 Uploader:     Serkan Dursun <blasterreal@gmail.com>
 Type:         util/wb
-Version:      0.51
+Version:      0.52
 Replaces:     util/wb/AAText.lha
 Architecture: m68k-amigaos >= 3.1.0
 Distribution: Aminet
@@ -34,7 +34,8 @@ Features
   try it; Save/Use/Cancel and the usual Prefs menus
 - Character sets for fonts without a code page: Latin-1 to Latin-5,
   Latin-9, Latin-10, Windows-1250, ISO-8859-5 (Cyrillic), KOI8-R and
-  Amiga-E2 (Czech, Slovak);
+  Amiga-E2 (Czech, Slovak), and those of LIBS:Charsets
+  (codesets.library: Windows-1251..1258, ISO-8859-7, IBM866 ...);
   AATextPrefs keeps ENV:ftcodepage (freetype2.library) in step
 - Font diagnostics in AATextManager: finds .otag files that point to a
   missing or moved font file (e.g. after the boot volume was renamed)
@@ -68,6 +69,11 @@ tested yet; the ReAction GUIs need 3.2, use the MUI ones there.
 Please report your results: https://github.com/Sdursun/AAText/issues
 
 Changes since 0.34
+- 0.52: Install-AAText no longer crashes when it compares library
+  versions (its helper overflowed the Installer's 4 KB stack; 0.49-0.51
+  affected). Character sets of LIBS:Charsets/LOCALE:Charsets
+  (codesets.library's tables: windows-1251..1258, ISO-8859-7, IBM866
+  ...) can be used and are listed.
 - 0.51: harfbuzz.library 15.1.0.3 comes with AAText (Libs/; the
   installer offers it, for programs that use it).
 - 0.50: AATextManager's Download tab gets a "Source": Google Fonts,
