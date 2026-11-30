@@ -22,7 +22,13 @@ FT_VER  := 2.15.0
 # the same FreeType source as AAText's own build
 FT_DIR  ?= ../third_party/freetype-$(FT_VER)
 
-BUILDDIR := build/$(CPU)$(if $(filter 1,$(DEBUG)),-debug,)
+# PNG=1: test build with CBDT/sbix colour bitmaps (libpng + zlib), in
+# build/<cpu>-png
+PNG      ?= 0
+PNG_DIR  ?= ../third_party/libpng-1.6.59
+ZLIB_DIR ?= ../third_party/zlib-1.4
+
+BUILDDIR := build/$(CPU)$(if $(filter 1,$(DEBUG)),-debug,)$(if $(filter 1,$(PNG)),-png,)
 TARGET   := $(BUILDDIR)/freetype2.library
 
 ARCHFLAGS := -m$(CPU) -noixemul
@@ -59,6 +65,19 @@ FT_SRCS := $(addprefix $(FT_DIR)/src/, \
 FT_OBJS := $(addprefix $(BUILDDIR)/ft/,$(notdir $(FT_SRCS:.c=.o)))
 FT_LIB  := $(BUILDDIR)/libft.a
 
+ifeq ($(PNG),1)
+# libpng: reading only (src/png/pnglibconf.h); zlib: inflate only.
+# FreeType's own zlib copy (gzip module) is static and cannot be shared.
+PNG_SRCS  := png.c pngerror.c pngget.c pngmem.c pngread.c pngrio.c \
+             pngrtran.c pngrutil.c pngset.c pngtrans.c
+ZLIB_SRCS := inflate.c inftrees.c inffast.c zutil.c adler32.c crc32.c
+FTDEFS    += -DFT2_WITH_PNG
+FT_CFLAGS += -DFT2_WITH_PNG -Isrc/png -I$(PNG_DIR) -I$(ZLIB_DIR)
+FT_OBJS   += $(addprefix $(BUILDDIR)/png/,$(PNG_SRCS:.c=.o)) \
+             $(addprefix $(BUILDDIR)/zlib/,$(ZLIB_SRCS:.c=.o))
+LIB_OBJS  += $(BUILDDIR)/png/amigamem.o
+endif
+
 GEN      := src/gen/functable.inc
 GEN_HDRS := include/fd/freetype2_lib.fd include/clib/freetype2_protos.h \
             include/inline/freetype2.h include/proto/freetype2.h
@@ -92,11 +111,23 @@ $(FT_LIB): $(FT_OBJS)
 $(BUILDDIR)/ft/%.o: %.c src/ft2_option.h src/ft2_module.h | $(BUILDDIR)/ft
 	$(CC) $(FT_CFLAGS) -c -o $@ $<
 
-$(BUILDDIR) $(BUILDDIR)/ft $(BUILDDIR)/tests:
+$(BUILDDIR)/png/%.o: $(PNG_DIR)/%.c | $(BUILDDIR)/png
+	$(CC) $(ARCHFLAGS) -O2 -fomit-frame-pointer -fno-common -Isrc/png \
+		-I$(ZLIB_DIR) -DZ_SOLO -c -o $@ $<
+
+$(BUILDDIR)/png/amigamem.o: src/png/pngmem.c | $(BUILDDIR)/png
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(BUILDDIR)/zlib/%.o: $(ZLIB_DIR)/%.c | $(BUILDDIR)/zlib
+	$(CC) $(ARCHFLAGS) -O2 -fomit-frame-pointer -fno-common -DZ_SOLO \
+		-c -o $@ $<
+
+$(BUILDDIR) $(BUILDDIR)/ft $(BUILDDIR)/tests $(BUILDDIR)/png $(BUILDDIR)/zlib:
 	mkdir -p $@
 
 clean:
-	rm -rf build/68020 build/68020-debug build/68060 build/68060-debug
+	rm -rf build/68020 build/68020-debug build/68060 build/68060-debug \
+		build/68020-png build/68020-debug-png
 
 # ---- test programs (run on the Amiga) ----------------------------------
 
