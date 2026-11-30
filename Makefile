@@ -183,7 +183,8 @@ dist:
 	$(MAKE) CPU=68020 DEBUG=0
 	$(MAKE) CPU=68060 DEBUG=0
 	$(MAKE) CPU=68020 DEBUG=1
-	$(MAKE) CPU=68020 DEBUG=0 gui manager gui_mui manager_mui catalogs icons
+	$(MAKE) CPU=68020 DEBUG=0 gui manager gui_mui manager_mui catalogs icons \
+		compareversion
 	$(MAKE) -C aatextlib dist
 	rm -rf $(DISTDIR)
 	mkdir -p $(DISTDIR)/AAText
@@ -231,6 +232,9 @@ dist:
 	iconv -f UTF-8 -t ISO-8859-9 installer/Install-AAText > $(DISTDIR)/AAText/Install-AAText
 	cp $(INST_ICON) $(DISTDIR)/AAText/Install-AAText.info
 	chmod 644 $(DISTDIR)/AAText/Install-AAText $(DISTDIR)/AAText/Install-AAText.info
+	# the installer's helper: compares freetype2.library builds
+	cp build/68020/CompareVersion $(DISTDIR)/AAText/CompareVersion
+	chmod 755 $(DISTDIR)/AAText/CompareVersion
 	cp docs/AAText.readme $(DISTDIR)/AAText.readme
 	chmod 644 $(DISTDIR)/AAText/*.txt $(DISTDIR)/AAText/*.example $(DISTDIR)/AAText.readme
 	chmod 755 $(DISTDIR)/AAText/AAText $(DISTDIR)/AAText/AAText.060 $(DISTDIR)/AAText/AAText.debug \
@@ -394,3 +398,12 @@ $(BUILDDIR)/mgr/manager/update.o: src/manager/update.c src/manager/update.h
 	@mkdir -p $(dir $@)
 	$(CC) $(ARCHFLAGS) -O2 -fomit-frame-pointer -Wall -Isrc -I$(AMISSL_INC) \
 		-c -o $@ $<
+
+# CompareVersion: Install-AAText's helper, compares the $VER numbers of
+# the installed and the new freetype2.library (2.15 < 2.15.0.5)
+.PHONY: compareversion
+compareversion: $(BUILDDIR)/CompareVersion
+
+$(BUILDDIR)/CompareVersion: installer/CompareVersion.c
+	@mkdir -p $(dir $@)
+	$(CC) -m68020 -O2 -noixemul -Wall -s -o $@ $<

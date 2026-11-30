@@ -1,4 +1,4 @@
-; $VER: Install-AAText 1.0 (14.10.2026)
+; $VER: Install-AAText 1.1 (30.11.2026)
 ;
 ; Installer script for AAText (AmigaOS 3.2 SYS:System/Installer).
 ; UTF-8 here; "make dist" converts it to ISO-8859-9 for the package.
@@ -180,10 +180,24 @@
       (help @copyfiles-help)
       (source "LIBS:freetype2.library") (dest "LIBS:")
       (newname "freetype2.library.bak")))
-  (copylib
-    (prompt (if #tr "freetype2.library 2.x, LIBS: içine kopyalanıyor." "Copying freetype2.library 2.x to LIBS:."))
-    (help @copylib-help)
-    (source "Libs/freetype2.library") (dest "LIBS:") (confirm))
+  ; Not copylib: it compares version.revision only, and every
+  ; freetype2.library 2.15 build is "2.15" to it. CompareVersion reads
+  ; the whole number (2.15 < 2.15.0.5 < 2.15.0.7) and sets
+  ; ENV:AAText-libcheck to newer, same or older.
+  (set #libcheck "newer")
+  (if (exists "LIBS:freetype2.library")
+  (
+    (run "CompareVersion LIBS:freetype2.library Libs/freetype2.library")
+    (set #libcheck (getenv "AAText-libcheck"))
+    (run "UnSetEnv AAText-libcheck")))
+  (if (= #libcheck "older")
+    (message (if #tr "LIBS: içinde daha yeni bir freetype2.library var; o kalıyor."
+                     "LIBS: has a newer freetype2.library; it is kept."))
+    (if (not (= #libcheck "same"))
+      (copyfiles
+        (prompt (if #tr "freetype2.library 2.x, LIBS: içine kopyalanıyor." "Copying freetype2.library 2.x to LIBS:."))
+        (help @copyfiles-help)
+        (source "Libs/freetype2.library") (dest "LIBS:") (confirm))))
 ))
 (complete 60)
 
