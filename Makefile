@@ -177,6 +177,9 @@ $(BUILDDIR)/lcdtest-ct: tests/lcdtest.c $(CT_LIB) $(BUILDDIR)/cgx.o
 DISTDIR := build/dist
 # freetype2.library 2.x comes from its package, built in aatextlib/
 AATEXTLIB_PKG ?= aatextlib/dist/freetype2
+# harfbuzz.library goes along for programs that use it (AAText does not),
+# from hblib's package (made first if it is not there)
+HBLIB_PKG ?= hblib/dist/harfbuzz
 
 .PHONY: dist
 # AATEXTLIB_DIST=0: take freetype2.library from aatextlib/dist as it is
@@ -229,6 +232,13 @@ dist:
 	chmod 644 $(DISTDIR)/AAText/LICENSE.aatext.txt $(DISTDIR)/AAText/FTL.txt \
 		$(DISTDIR)/AAText/LICENSE.libpng.txt $(DISTDIR)/AAText/LICENSE.zlib.txt
 	chmod 755 $(DISTDIR)/AAText/Libs/freetype2.library $(DISTDIR)/AAText/AATextManager
+	test -f $(HBLIB_PKG)/Libs/harfbuzz.library || $(MAKE) -C hblib dist
+	cp $(HBLIB_PKG)/Libs/harfbuzz.library $(DISTDIR)/AAText/Libs/
+	cp $(HBLIB_PKG)/LICENSE.txt $(DISTDIR)/AAText/LICENSE.harfbuzzlib.txt
+	cp $(HBLIB_PKG)/LICENSE.harfbuzz.txt $(HBLIB_PKG)/LICENSE.ms-use.txt $(DISTDIR)/AAText/
+	chmod 644 $(DISTDIR)/AAText/LICENSE.harfbuzzlib.txt $(DISTDIR)/AAText/LICENSE.harfbuzz.txt \
+		$(DISTDIR)/AAText/LICENSE.ms-use.txt
+	chmod 755 $(DISTDIR)/AAText/Libs/harfbuzz.library
 	iconv -f UTF-8 -t ISO-8859-9 docs/AAText_TR.txt > $(DISTDIR)/AAText/AAText_TR.txt
 	# installer script (Turkish strings and paths in ISO-8859-9) and its icon
 	iconv -f UTF-8 -t ISO-8859-9 installer/Install-AAText > $(DISTDIR)/AAText/Install-AAText

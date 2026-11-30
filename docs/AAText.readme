@@ -137,7 +137,9 @@ can also remove AAText again). By hand: copy AAText to C: and add
 and before LoadWB (not WBStartup); copy AATextPrefs and its icon to
 SYS:Prefs for the preferences program, AATextManager and its icon to
 SYS:System and Libs/freetype2.library to LIBS: for the font installer
-(the MUI drawer holds both programs for MUI 3.8 or newer). See
+(the MUI drawer holds both programs for MUI 3.8 or newer).
+Libs/harfbuzz.library (HarfBuzz text shaping) is for programs that use
+it; AAText itself does not need it. See
 AAText_EN.txt (English) or AAText_TR.txt (Turkish, ISO-8859-9) for
 details.
 
@@ -153,3 +155,7 @@ Portions of this software are copyright (C) 2026 The FreeType Project
 
 freetype2.library 2.15: FreeType 2.15.0 as a shared library, see
 LICENSE.aatext.txt and FTL.txt.
+
+harfbuzz.library 15.1: HarfBuzz 15.1.0 as a shared library, see
+LICENSE.harfbuzzlib.txt, LICENSE.harfbuzz.txt and LICENSE.ms-use.txt.
+Its SDK and tools are in util/libs/harfbuzz.lha.

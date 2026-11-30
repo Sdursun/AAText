@@ -1,4 +1,4 @@
-; $VER: Install-AAText 1.1 (30.11.2026)
+; $VER: Install-AAText 1.2 (30.11.2026)
 ;
 ; Installer script for AAText (AmigaOS 3.2 SYS:System/Installer).
 ; UTF-8 here; "make dist" converts it to ISO-8859-9 for the package.
@@ -7,6 +7,8 @@
 ; SYS:System/AATextManager with LIBS:freetype2.library 2.x (both programs as
 ; ReAction or, with MUI 3.8 or newer, MUI build), the Turkish
 ; catalogs, the documents in LOCALE:Help/türkçe and LOCALE:Help/english,
+; LIBS:harfbuzz.library (text shaping, for other programs; AAText itself
+; does not need it),
 ; and "Run >NIL: C:AAText" in S:Startup-Sequence right after IPrefs
 ; (C:AAText STARTUP=ADD; S:User-Startup if that is not possible).
 ; Settings (ENVARC:AAText.prefs) are never changed; only on a first
@@ -109,13 +111,15 @@
   (askoptions
     (prompt (if #tr "Hangi parçalar kurulsun? (AAText her zaman kurulur)"
                     "Which parts should be installed? (AAText is always installed)"))
-    (help (if #tr "AATextPrefs: ayar programı (SYS:Prefs).\nAATextManager: font kurucu, onarım ve tanılama (SYS:System, LIBS:freetype2.library 2.x ile).\nTürkçe kataloglar: Türkçe arayüz (LOCALE:Catalogs/türkçe).\nBelgeler: LOCALE:Help/türkçe ve LOCALE:Help/english."
-                  "AATextPrefs: the settings program (SYS:Prefs).\nAATextManager: font installer, repair and diagnostics (SYS:System, with LIBS:freetype2.library 2.x).\nTurkish catalogs: Turkish user interface (LOCALE:Catalogs/türkçe).\nDocuments: LOCALE:Help/türkçe and LOCALE:Help/english."))
+    (help (if #tr "AATextPrefs: ayar programı (SYS:Prefs).\nAATextManager: font kurucu, onarım ve tanılama (SYS:System, LIBS:freetype2.library 2.x ile).\nTürkçe kataloglar: Türkçe arayüz (LOCALE:Catalogs/türkçe).\nBelgeler: LOCALE:Help/türkçe ve LOCALE:Help/english.\nharfbuzz.library: OpenType yazı biçimlendirme kütüphanesi, onu kullanan programlar için (LIBS:); AAText'in kendisi kullanmaz."
+                  "AATextPrefs: the settings program (SYS:Prefs).\nAATextManager: font installer, repair and diagnostics (SYS:System, with LIBS:freetype2.library 2.x).\nTurkish catalogs: Turkish user interface (LOCALE:Catalogs/türkçe).\nDocuments: LOCALE:Help/türkçe and LOCALE:Help/english.\nharfbuzz.library: OpenType text shaping library for programs that use it (LIBS:); AAText itself does not need it."))
     (choices "AATextPrefs"
              "AATextManager + freetype2.library"
              (if #tr "Türkçe kataloglar" "Turkish catalogs")
-             (if #tr "Belgeler" "Documents"))
-    (default 15)))
+             (if #tr "Belgeler" "Documents")
+             (if #tr "harfbuzz.library (programlar için)"
+                     "harfbuzz.library (for programs)"))
+    (default 31)))
 
 ;  The window of AATextPrefs and AATextManager: ReAction (part of the
 ;  OS) or MUI (needs muimaster.library 19, MUI 3.8, or newer). The MUI
@@ -200,6 +204,28 @@
         (source "Libs/freetype2.library") (dest "LIBS:") (confirm))))
 ))
 (complete 60)
+
+; harfbuzz.library, as freetype2.library: CompareVersion reads the whole
+; version (15.1.0.2 < 15.1.0.3); a newer one in LIBS: stays. Remove
+; leaves it, other programs may use it.
+(if (IN #parts 4)
+(
+  (set #libcheck "newer")
+  (if (exists "LIBS:harfbuzz.library")
+  (
+    (run "CompareVersion LIBS:harfbuzz.library Libs/harfbuzz.library")
+    (set #libcheck (getenv "AAText-libcheck"))
+    (run "UnSetEnv AAText-libcheck")))
+  (if (= #libcheck "older")
+    (message (if #tr "LIBS: içinde daha yeni bir harfbuzz.library var; o kalıyor."
+                     "LIBS: has a newer harfbuzz.library; it is kept."))
+    (if (not (= #libcheck "same"))
+      (copyfiles
+        (prompt (if #tr "harfbuzz.library, LIBS: içine kopyalanıyor." "Copying harfbuzz.library to LIBS:."))
+        (help @copyfiles-help)
+        (source "Libs/harfbuzz.library") (dest "LIBS:") (confirm))))
+))
+(complete 65)
 
 (if (IN #parts 2)
 (

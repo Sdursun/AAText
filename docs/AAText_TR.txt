@@ -72,7 +72,9 @@ sürümün kurulacağını sorar (68060'ta 68060 seçili gelir; PiStorm/Emu68
 ve WinUAE'de 68020/030/040'ı seçin, "Hangi dosya?" bölümüne bakın) ve
 hangi parçaların kurulacağını: AATextPrefs, freetype2.library ile
 AATextManager, Türkçe kataloglar, belgeler
-(LOCALE:Help/türkçe/AAText_TR.txt ve LOCALE:Help/english/AAText_EN.txt).
+(LOCALE:Help/türkçe/AAText_TR.txt ve LOCALE:Help/english/AAText_EN.txt)
+ve harfbuzz.library (onu kullanan programlar için OpenType yazı
+biçimlendirme; AAText'in kendisi kullanmaz).
 MUI 3.8 veya üstü kuruluysa AATextPrefs ve AATextManager'ın hangi
 arayüzle kurulacağını da sorar: ReAction (sistemin kendi arayüzü) ya
 da MUI. İki sürüm aynı adla kurulur, aynı ayarları ve katalogları
@@ -83,7 +85,9 @@ S:Startup-Sequence.AAText-bak olarak saklanır; AAText'i zaten başlatan
 bir satır varsa dosyaya dokunulmaz); bu mümkün değilse satırı
 S:User-Startup'a ekler. Kurulu bir sürümü yerinde günceller, ayarlarınız
 korunur. "Kaldır" seçeneği kurulan dosyaları ve bu satırı yeniden siler;
-LIBS:freetype2.library ve LIBS:aatext.library'ye dokunmaz.
+LIBS:freetype2.library, LIBS:harfbuzz.library ve LIBS:aatext.library'ye
+dokunmaz. harfbuzz.library de freetype2.library gibi yalnızca LIBS:'teki
+daha eskiyse kopyalanır (sürüm tam numarasıyla karşılaştırılır).
 
 freetype2.library 2.15, AAText'in FreeType 2.15.0 kütüphanesidir;
 1.0-1.2 sürümlerinin adı aatext.library idi. freetype2.library 1.x'in
@@ -607,6 +611,10 @@ Lütfen debug sürümünün çıktısını ekleyin:
 
 Geçmiş
 ------
+
+0.51  (henüz yayınlanmadı)
+      harfbuzz.library 15.1.0.3 AAText'le birlikte gelir (Libs/; kurulum
+      programı onu kullanan programlar için bir parça olarak sunar).
 
 0.50  (30.11.2026)
       AATextManager, İndir sekmesi: "Kaynak" Google Fonts ya da Web

@@ -69,7 +69,8 @@ asks which build to install (68060 is preselected on a 68060; choose
 68020/030/040 on PiStorm/Emu68 and WinUAE, see "Which file?"), and
 which parts: AATextPrefs, AATextManager with freetype2.library, the
 Turkish catalogs, the documents (LOCALE:Help/english/AAText_EN.txt and
-LOCALE:Help/türkçe/AAText_TR.txt). With MUI 3.8 or newer installed it
+LOCALE:Help/türkçe/AAText_TR.txt), and harfbuzz.library (OpenType text
+shaping for programs that use it; AAText itself does not need it). With MUI 3.8 or newer installed it
 also asks which user interface AATextPrefs and AATextManager get:
 ReAction (the one of the OS) or MUI. Both builds are installed under
 the same names and use the same settings and catalogs; run the
@@ -79,7 +80,9 @@ kept as S:Startup-Sequence.AAText-bak; a line that starts AAText
 already is left alone); if that is not possible, to S:User-Startup.
 It updates an installed version in place; your settings are kept. Its
 "Remove" choice deletes the installed files and the line again; it
-leaves LIBS:freetype2.library and LIBS:aatext.library.
+leaves LIBS:freetype2.library, LIBS:harfbuzz.library and
+LIBS:aatext.library. Like freetype2.library, harfbuzz.library is only
+copied when the one in LIBS: is older (the whole version is compared).
 
 freetype2.library 2.15 is AAText's FreeType 2.15.0 library; versions
 1.0-1.2 were called aatext.library. It replaces freetype2.library 1.x
@@ -588,6 +591,10 @@ Please include the output of the debug version:
 
 History
 -------
+
+0.51  (not released yet)
+      harfbuzz.library 15.1.0.3 comes with AAText (Libs/; the installer
+      offers it as a part, for programs that use it).
 
 0.50  (30.11.2026)
       AATextManager, Download tab: "Source" Google Fonts or Web fonts

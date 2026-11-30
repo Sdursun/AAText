@@ -241,6 +241,9 @@ Exceptions and third-party code:
   © 2026 The FreeType Project (https://freetype.org). All rights reserved.
   FreeType itself is not part of this repository; `tools/fetch-freetype.sh`
   downloads the unmodified release.
+- Binary releases also contain `harfbuzz.library` (HarfBuzz 15.1.0, "Old
+  MIT" licence; its Universal Shaping Engine tables MIT, Microsoft), for
+  programs that use it; `tools/fetch-harfbuzz.sh` downloads HarfBuzz.
 
 ---
 
