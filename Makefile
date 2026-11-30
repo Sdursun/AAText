@@ -179,13 +179,15 @@ DISTDIR := build/dist
 AATEXTLIB_PKG ?= aatextlib/dist/freetype2
 
 .PHONY: dist
+# AATEXTLIB_DIST=0: take freetype2.library from aatextlib/dist as it is
+# (unchanged library: no new build number)
 dist:
 	$(MAKE) CPU=68020 DEBUG=0
 	$(MAKE) CPU=68060 DEBUG=0
 	$(MAKE) CPU=68020 DEBUG=1
 	$(MAKE) CPU=68020 DEBUG=0 gui manager gui_mui manager_mui catalogs icons \
 		compareversion
-	$(MAKE) -C aatextlib dist
+	$(if $(filter 0,$(AATEXTLIB_DIST)),@echo "freetype2.library: aatextlib/dist as it is",$(MAKE) -C aatextlib dist)
 	rm -rf $(DISTDIR)
 	mkdir -p $(DISTDIR)/AAText
 	cp build/68020/AAText $(DISTDIR)/AAText/AAText

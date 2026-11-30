@@ -608,7 +608,7 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
-0.50  (henüz yayınlanmadı)
+0.50  (30.11.2026)
       AATextManager, İndir sekmesi: "Kaynak" Google Fonts ya da Web
       fontları (DejaVu, Liberation, Selawik, Wine Tahoma), kendi
       projelerinden indirilir; .zip ve .tar.gz arşivleri Amiga'da açılır.

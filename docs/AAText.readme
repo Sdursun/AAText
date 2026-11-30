@@ -2,7 +2,7 @@ Short:        Antialiased TrueType text, AmigaOS 3.x
 Author:       Serkan Dursun
 Uploader:     Serkan Dursun <blasterreal@gmail.com>
 Type:         util/wb
-Version:      0.49
+Version:      0.50
 Replaces:     util/wb/AAText.lha
 Architecture: m68k-amigaos >= 3.1.0
 Distribution: Aminet
@@ -68,6 +68,15 @@ tested yet; the ReAction GUIs need 3.2, use the MUI ones there.
 Please report your results: https://github.com/Sdursun/AAText/issues
 
 Changes since 0.34
+- 0.50: AATextManager's Download tab gets a "Source": Google Fonts,
+  Web fonts (DejaVu, Liberation, Selawik, Wine Tahoma, from their
+  projects) and Microsoft core fonts (Arial, Times New Roman, Verdana,
+  Georgia ...: Microsoft's installers from SourceForge, its licence
+  shown first; AATextManager unpacks .zip, .tar.gz and LZX cabinets).
+  Fonts are installed under their full names ("Ubuntu Bold"); Repair
+  can rename older ones. Previews show the font's name. Fixes: button
+  labels lost their last letter with real metrics; taken font names
+  are reported; a repair that changed nothing stayed listed.
 - 0.49: colour emoji fonts (Noto Color Emoji, OpenMoji, Twemoji) are
   left to the system and not installed by AATextManager; new
   freetype2.library 2.15.0.x (clean build, PNG emoji for programs, its

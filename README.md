@@ -60,6 +60,27 @@ and MUI programs — everything that draws text through `graphics.library`.
 
 Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
 
+## Changes in 0.50
+
+- **Download more fonts.** AATextManager's Download tab has a "Source":
+  Google Fonts as before, **Web fonts** (DejaVu, Liberation with the widths
+  of Arial/Times/Courier, Microsoft's Selawik, Wine's Tahoma), downloaded
+  from their own projects, and **Microsoft core fonts** (Arial, Times New
+  Roman, Courier New, Verdana, Georgia, Trebuchet MS, Comic Sans MS, Impact,
+  ...): Microsoft's original installers from SourceForge, shown with
+  Microsoft's licence to accept first. AATextManager unpacks .zip, .tar.gz
+  and the installers' LZX cabinets itself.
+- **Full font names.** Fonts are installed as Font prefs shows them:
+  "Ubuntu Bold" instead of "ubuntubold". The Repair tab can rename fonts
+  installed before ("Give fonts their full names"; programs that use a font
+  by its old name need it chosen again).
+- **Font previews** start with the font's name, drawn in the font.
+- **Fixes:** with real metrics, button labels lost their last letter
+  ("Load lis", "Add fonts.."); fonts skipped because their name is taken are
+  named in a requester; Repair no longer lists a "fixed width" repair that
+  changes nothing; the previews ignore 1 bit bitmaps inside fonts (Wine
+  Tahoma came out garbled).
+
 ## Changes in 0.49
 
 - **Colour emoji fonts are left alone.** Emoji fonts (Noto Color Emoji,
@@ -260,6 +281,28 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
   ![AATextManager: kurulacak fontlar, bir .ttc'nin her yüzü ayrı satır, seçilen fontun önizlemesiyle](docs/screenshots/aatextmanager.png)
 
 - Bitmap fontlara ve paletli (AGA) ekranlara dokunmaz.
+
+**0.50'deki değişiklikler:**
+
+- **Daha çok font indirme.** AATextManager'ın İndir sekmesinde bir "Kaynak"
+  var: önceki gibi Google Fonts, kendi projelerinden indirilen **Web
+  fontları** (DejaVu, Arial/Times/Courier genişliğinde Liberation,
+  Microsoft'un Selawik'i, Wine'ın Tahoma'sı) ve **Microsoft temel fontları**
+  (Arial, Times New Roman, Courier New, Verdana, Georgia, Trebuchet MS,
+  Comic Sans MS, Impact, ...): Microsoft'un SourceForge'daki asıl kurulum
+  dosyaları, önce kabul edilecek Microsoft lisansıyla. AATextManager .zip,
+  .tar.gz ve kurulum dosyalarındaki LZX cabinet'leri kendisi açar.
+- **Tam font adları.** Fontlar Font tercihlerinde göründükleri adla kurulur:
+  "ubuntubold" yerine "Ubuntu Bold". Onar sekmesi önceden kurulanları
+  yeniden adlandırabilir ("Fontlara tam adlarını ver"; bir fontu eski adıyla
+  kullanan programlarda font yeniden seçilmelidir).
+- **Font önizlemeleri** fontun kendisiyle yazılmış adıyla başlar.
+- **Düzeltmeler:** gerçek ölçü kipinde düğme yazılarının son harfi
+  kayboluyordu ("Load lis", "Add fonts.."); adı dolu olduğu için kurulmayan
+  fontlar bir pencerede adıyla bildirilir; Onar sekmesi hiçbir şey
+  değiştirmeyen "sabit genişlik" onarımını artık listelemez; önizlemeler
+  fontların içindeki 1 bitlik bitmapleri yok sayar (Wine Tahoma bozuk
+  çıkıyordu).
 
 **0.49'daki değişiklikler:**
 

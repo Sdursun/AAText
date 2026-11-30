@@ -589,7 +589,7 @@ Please include the output of the debug version:
 History
 -------
 
-0.50  (not released yet)
+0.50  (30.11.2026)
       AATextManager, Download tab: "Source" Google Fonts or Web fonts
       (DejaVu, Liberation, Selawik, Wine Tahoma), downloaded from their
       projects; .zip and .tar.gz archives are unpacked on the Amiga.
