@@ -47,6 +47,10 @@
  *       (AAFont.sub); all three functions sum in those units and round
  *       to pixels once (ExtentSub()); TextFit() keeps its running width
  *       in those units too.
+ *
+ *   2026-11-30  Serkan Dursun
+ *     - TextFit() rounds the ink edges in thirds of a pixel, so a string
+ *       fits the width TextLength() reports.
  */
 
 #include <exec/types.h>
@@ -189,10 +193,26 @@ ULONG aa_MFit(const struct AAMetricsCtx *m, CONST_STRPTR s, LONG len,
                                      : aa_KernPair(m->font, c, prev);
             prev = c;
 
-            /* to pixels, with the styles as aa_MExtent() adds them */
+            /*
+             * To pixels, with the styles as aa_MExtent() adds them. In
+             * thirds of a pixel (S > 1) the ink edges are rounded like the
+             * pen in TextLength(), not floored/ceiled: a string must fit
+             * the width TextLength() gives it (button.gadget sizes its
+             * label so and cuts it with TextFit(); ceiling dropped the
+             * last letter). Less than half a pixel of ink past that is a
+             * faint edge pixel.
+             */
             newwidth = aa_SubRound(pos + cw, S);
-            minx = aa_SubFloor(pos + cmin, S);
-            maxx = aa_SubCeil(pos + cmax, S) - 1;
+            if (S > 1)
+            {
+                minx = aa_SubRound(pos + cmin, S);
+                maxx = aa_SubRound(pos + cmax, S) - 1;
+            }
+            else
+            {
+                minx = aa_SubFloor(pos + cmin, S);
+                maxx = aa_SubCeil(pos + cmax, S) - 1;
+            }
             if (m->algostyle & FSF_BOLD)
                 maxx += m->boldsmear;
             if (m->algostyle & FSF_ITALIC)
