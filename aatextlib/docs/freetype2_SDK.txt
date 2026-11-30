@@ -101,11 +101,14 @@ Rules
   Give every task its own FT_Library; then tasks need no locking.
 - Memory: each FT_Library has its own exec memory pool (any memory, not
   chip RAM). FT_Done_FreeType frees all of it, also what a program forgot
-  to free.
+  to free. Decoding a PNG glyph takes its working memory from exec
+  (AllocVec) and frees it before FT_Load_Glyph returns.
 - Stack: FreeType's autohinter, its CFF and Type 1 code need more stack
   than many programs have. Give a program that calls FreeType at least
   32 KB of stack (the font engine switches to its own 48 KB stack by
-  itself; the FreeType API does not).
+  itself; the FreeType API does not). PNG glyphs were tested with 64 KB;
+  how much they need has not been measured, so give PNG emoji programs
+  64 KB (the tools set __stack to that).
 - Files: FT_New_Face takes an AmigaDOS path. The file stays open while
   the face is open and is read in parts; FT_New_Memory_Face works too.
 - Settings: FT_Init_FreeType reads the environment variable
@@ -188,15 +191,24 @@ strike, load, then scale the BGRA bitmap to your text size yourself:
 
 Fonts/NotoColorEmoji.ttf (one strike, 136x128) and
 Fonts/OpenMoji-color-cbdt.ttf (128x128) of the archive are such fonts.
-Examples/ft2png.c and Examples/ft2pngemoji.c do this with a box filter. Measured on an
-A1200 with PiStorm (Emu68, 68040), font file in RAM:, per glyph:
+Examples/ft2png.c and Examples/ft2pngemoji.c do this with a box filter.
+Measured on an A1200 with PiStorm (Emu68, 68040), font file in RAM:,
+per glyph:
 
   Noto Color Emoji (136x128)       decode 2.75 ms, scale to 16 px 0.3 ms
+  OpenMoji CBDT / sbix (128x128)   decode 2.3 / 3.5 ms
   a 32 px Noto variant (34x32)     decode 1.1-1.3 ms, scale 0.08 ms
   Twemoji Mozilla (COLR) 16/32 px  2.9 / 3.7 ms, for comparison
 
 Read from a hard disk instead of RAM: the 32 px variant took about 5 ms
 a glyph (the file is read in parts). Keep decoded glyphs in a cache.
+
+Is PNG there? lib_Version and lib_Revision are 2 and 15 with and without
+it. A library without PNG (2.15 before 2.15.0.1, or one built with
+make PNG=0) fails such a glyph with FT_Err_Unimplemented_Feature (7):
+fall back to another emoji font or to text then. The version string
+(lib_IdString) of a library with PNG reads "2.15.0.<build>" with a
+build of 1 or more.
 
 Speed, measured with Tools/ft2color on WinUAE (OS 3.2.3, JIT):
 

@@ -110,8 +110,19 @@ table maps such a sequence to one glyph, and shaping applies it, so
 draw the glyph indexes HarfBuzz returns, not the characters. With
 freetype2.library (Aminet util/libs/freetype2.lha):
 FT_Load_Glyph(face, info[i].codepoint, FT_LOAD_COLOR | FT_LOAD_RENDER)
-gives the colour glyph of a COLR font. Not yet tested with emoji fonts
-on the Amiga.
+gives the colour glyph of a COLR font; from freetype2.library 2.15.0.1
+on also of a PNG emoji font (CBDT/sbix), at its strike size (see
+freetype2_SDK.txt). Emoji sequences have not been tested on the Amiga
+yet.
+
+The emoji fonts in freetype2.lha (Twemoji Mozilla, Noto Color Emoji,
+OpenMoji) are big, and this library has no hb_face_create_for_tables:
+hb_face_create needs the font file in memory (10.7 MB for Noto Color
+Emoji). Sequences need only some tables: GSUB, cmap, head, hhea, hmtx,
+maxp (and GDEF/GPOS where a font has them; the Noto fonts have neither).
+A program can read those with freetype2.library's FT_Load_Sfnt_Table
+and put them into a small font file in memory for hb_face_create
+(untested here).
 
 
 License
