@@ -38,10 +38,12 @@ static enum { PV_NONE, PV_RGB, PV_PAL } mode;
 /* coverage steps on palette screens, as AAText's "aga on" */
 #define PAL_STEPS 3
 
-/* sample lines: pixel size and which text (0 alphabet, 1 sentence) */
+/* sample lines: pixel size and which text (0 alphabet, 1 sentence,
+   2 the font's family and style name, without the size in front) */
+#define LINE_NAME 2
 static const struct { UBYTE size, sentence; } lines[] =
 {
-    { 14, 0 }, { 10, 1 }, { 14, 1 }, { 20, 1 }, { 28, 1 }
+    { 16, LINE_NAME }, { 14, 0 }, { 10, 1 }, { 14, 1 }, { 20, 1 }, { 28, 1 }
 };
 #define NUM_LINES (sizeof(lines) / sizeof(lines[0]))
 #define GAP 3
@@ -94,6 +96,25 @@ LONG pv_NeededHeight(void)
 static ULONG NextChar(const UBYTE **s)
 {
     return aa_CharsetToUnicode(AA_CHARSET_LATIN5, *(*s)++);
+}
+
+/* "Family Style" of the face, as FreeType gives the names (ASCII from
+   the name table, other bytes taken as ISO-8859-1) */
+static void FaceName(FT_Face face, char *buf, LONG size)
+{
+    const char *fam = face->family_name ? face->family_name : "";
+    const char *sty = face->style_name ? face->style_name : "";
+    LONG n = 0;
+
+    while (*fam && n < size - 1)
+        buf[n++] = *fam++;
+    if (*sty && n < size - 2)
+    {
+        buf[n++] = ' ';
+        while (*sty && n < size - 1)
+            buf[n++] = *sty++;
+    }
+    buf[n] = 0;
 }
 
 static ULONG PenRGB(struct Screen *scr, UBYTE pen)
@@ -335,6 +356,7 @@ BOOL pv_Render(struct Screen *scr, const char *path, LONG facenum,
     UBYTE *file, fgpen = 1, bgpen = 0;
     LONG len, i, y = GAP, depth;
     BOOL lcd;
+    char name[128];
 
     mode = PV_NONE;
     if (!cov || !path)
@@ -383,11 +405,13 @@ BOOL pv_Render(struct Screen *scr, const char *path, LONG facenum,
         covw = PV_WIDTH;
     memset(cov, 0, PV_WIDTH * PV_HEIGHT);
 
+    FaceName(face, name, sizeof(name));
     for (i = 0; i < (LONG)NUM_LINES && y < PV_HEIGHT; i++)
     {
         const UBYTE *s;
         char label[8];
         LONG x = lcd ? 12 : 4, pass;
+        BOOL isname = lines[i].sentence == LINE_NAME;
 
         if (FT_Set_Pixel_Sizes(face, 0, lines[i].size))
             break;
@@ -397,13 +421,13 @@ BOOL pv_Render(struct Screen *scr, const char *path, LONG facenum,
         label[2] = ' ';
         label[3] = ' ';
         label[4] = 0;
-        for (pass = 0; pass < 2; pass++)
+        for (pass = isname ? 1 : 0; pass < 2; pass++)
         {
-            s = (const UBYTE *)(!pass ? label :
+            s = (const UBYTE *)(!pass ? label : isname ? name :
                                 lines[i].sentence ? sentence : alphabet);
             while (*s && x < covw)
             {
-                ULONG c = NextChar(&s);
+                ULONG c = isname ? *s++ : NextChar(&s);
 
                 /* one colour as in AAText: hinted for it, rendered grey
                    (AddGlyph cuts it at 50%); FT_LOAD_RENDER would give

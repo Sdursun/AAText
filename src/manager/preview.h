@@ -15,7 +15,7 @@
 #include <graphics/rastport.h>
 
 #define PV_WIDTH   1280         /* the buffer; the box shows what fits */
-#define PV_HEIGHT  160
+#define PV_HEIGHT  192
 
 /* Buffers (and cybergraphics.library if there); FALSE: no preview. */
 BOOL pv_Init(void);
@@ -24,7 +24,8 @@ void pv_Cleanup(void);
 /*
  * Render font file path (face) for screen scr in its text and
  * background colours: an alphabet line and a sentence in a few sizes
- * (texts from the catalog, ISO-8859-9); path NULL clears it. FALSE if the font cannot be
+ * (texts from the catalog, ISO-8859-9) under a line with the font's
+ * family and style name; path NULL clears it. FALSE if the font cannot be
  * read (the box then stays empty).
  */
 BOOL pv_Render(struct Screen *scr, const char *path, LONG face,
