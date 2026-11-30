@@ -35,8 +35,6 @@ MSG_COL_FILE
 Dosya
 MSG_SIZES
 Boyutlar
-MSG_OVERWRITE
-Aynı adlı fontların yerine yaz
 MSG_INSTALL
 _Kur
 MSG_ADD_TITLE
@@ -329,6 +327,16 @@ Bunlar Microsoft'un "TrueType core fonts for the Web" fontlarıdır;\nSourceForg
 MSG_DL_MSLICENCE_GADS
 Kabul et|Lisansı göster|Vazgeç
 MSG_TAKEN
-%ld font kurulmadı: FONTS:'ta "%s" adlı bir font zaten\nvar (daha önce kurulmuş, ya da o adda başka bir font,\nör. başka bir font motoruyla kurulmuş).\n\nOnun yerine yazmak için "Aynı adlı fontların yerine yaz"ı\nişaretleyip yeniden kurun; eski dosyalar .bak olarak\nsaklanır.
+%ld font kurulmadı: FONTS:'ta "%s" adlı bir font zaten\nvar (daha önce kurulmuş, ya da o adda başka bir font,\nör. başka bir font motoruyla kurulmuş).\n\nOnun yerine yazmak (eski dosyalar .bak olarak saklanır) ya\nda başka bir adla kurmak için "Ad doluysa" seçiminden\nbunu seçip yeniden kurun.
+MSG_SAMENAME
+Ad doluysa
+MSG_SAMENAME_SKIP
+Fontu atla
+MSG_SAMENAME_REPLACE
+Yerine yaz (eski dosyalar .bak olur)
+MSG_SAMENAME_NEW
+Başka adla kur
+MSG_RENAMED
+Başka adla kuruldu: %s.
 MSG_REPAIR_ASK_NAME
 %ld font onarılsın mı?\n\nAsıl .otag dosyaları .otag.bak olarak saklanır.\nAdı değişen fontlar, Font tercihlerinde ya da onları eski\nadıyla kullanan programlarda yeniden seçilmelidir.

@@ -63,6 +63,85 @@ static LONG FileSize(const char *path)
     return size;
 }
 
+/* " 2" ... " 99" (or "_2" ...) after s */
+static void AddNumber(char *s, char sep, LONG n)
+{
+    s += strlen(s);
+    *s++ = sep;
+    if (n >= 10)
+        *s++ = '0' + n / 10;
+    *s++ = '0' + n % 10;
+    *s = 0;
+}
+
+/*
+ * A free font name for newname: base + " 2", " 3" ... (base cut so the
+ * name fits), neither <name>.font nor <name>.otag there. Sets in->name,
+ * fontpath and otagpath; FALSE if all of them are taken.
+ */
+static BOOL FreeName(struct AAInstall *in, const char *base, char *fontpath,
+                     char *otagpath, LONG max)
+{
+    char leaf[40];
+    LONG n;
+
+    for (n = 2; n <= 99; n++)
+    {
+        strncpy(in->name, base, 22);            /* 25 - " 99" */
+        in->name[22] = 0;
+        while (in->name[0] && in->name[strlen(in->name) - 1] == ' ')
+            in->name[strlen(in->name) - 1] = 0;
+        AddNumber(in->name, ' ', n);
+        strcpy(leaf, in->name);
+        strcat(leaf, ".font");
+        Join(fontpath, max, in->fonts, leaf);
+        strcpy(leaf, in->name);
+        strcat(leaf, ".otag");
+        Join(otagpath, max, in->fonts, leaf);
+        if (!Exists(fontpath) && !Exists(otagpath))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+/*
+ * A free name in dir for the font file for newname: "arial_2.ttf",
+ * "arial_3.ttf" ..., or one there already with the source's size (the
+ * same file, then *same is set). In file and dest; FALSE if none.
+ */
+static BOOL FreeFile(const char *dir, const char *source, char *file,
+                     char *dest, LONG max, BOOL *same)
+{
+    char stem[108], ext[16];
+    const char *dot = strrchr(file, '.');
+    LONG n, size, srcsize = FileSize(source);
+
+    ext[0] = 0;
+    if (dot && strlen(dot) < sizeof(ext))
+        strcpy(ext, dot);
+    else
+        dot = NULL;
+    strncpy(stem, file, dot ? dot - file : 90);
+    stem[dot ? dot - file : 90] = 0;
+    stem[90] = 0;
+    for (n = 2; n <= 99; n++)
+    {
+        strcpy(file, stem);
+        AddNumber(file, '_', n);
+        strcat(file, ext);
+        Join(dest, max, dir, file);
+        size = FileSize(dest);
+        if (size < 0)
+            return TRUE;
+        if (size == srcsize)
+        {
+            *same = TRUE;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 /* path -> path.bak, an older .bak is replaced */
 static BOOL Backup(const char *path)
 {
@@ -176,12 +255,15 @@ LONG aa_InstallFont(struct AAInstall *in)
     static struct AAOTagFile otag;
     static const UBYTE fontcontents[4] = { 0x0F, 0x03, 0x00, 0x00 };
     char ttfdir[256], dest[300], fontpath[300], otagpath[300], leaf[40];
-    const char *file = (const char *)FilePart((CONST_STRPTR)in->source);
+    char file[108], base[26];
     BPTR a, b;
     LONG size;
     BOOL same = FALSE;
 
-    in->replaced = in->copied = FALSE;
+    strncpy(file, (const char *)FilePart((CONST_STRPTR)in->source),
+            sizeof(file) - 1);
+    file[sizeof(file) - 1] = 0;
+    in->replaced = in->copied = in->renamed = FALSE;
     if (!aa_GetFontInfo(in->source, in->face, &in->info))
         return AA_INSTALL_NOTFONT;
     if (in->info.emoji)
@@ -189,6 +271,7 @@ LONG aa_InstallFont(struct AAInstall *in)
     aa_FontBaseName(&in->info, in->name, 26);   /* 30 - ".otag" */
     if (!in->name[0])
         strcpy(in->name, "font");
+    strcpy(base, in->name);
 
     /* installed before under the old lower case name (AATextManager
        before 0.50, FTManager): that one is the font, not a second copy;
@@ -214,7 +297,14 @@ LONG aa_InstallFont(struct AAInstall *in)
     strcat(leaf, ".otag");
     Join(otagpath, sizeof(otagpath), in->fonts, leaf);
     if ((Exists(fontpath) || Exists(otagpath)) && !in->overwrite)
-        return AA_INSTALL_EXISTS;
+    {
+        /* another name: from the full name, also when the font is
+           there under its old lower case name */
+        if (!in->newname ||
+            !FreeName(in, base, fontpath, otagpath, sizeof(fontpath)))
+            return AA_INSTALL_EXISTS;
+        in->renamed = TRUE;
+    }
 
     /* the font file: <fontdir>/<file>, by default <fonts>_ttf/<file> */
     if (in->fontdir && in->fontdir[0])
@@ -254,7 +344,13 @@ LONG aa_InstallFont(struct AAInstall *in)
         if (size >= 0 && size == FileSize(in->source))
             same = TRUE;            /* taken as the same file */
         else if (size >= 0 && !in->overwrite)
-            return AA_INSTALL_EXISTS;
+        {
+            /* another font file of that name: arial_2.ttf */
+            if (!in->newname ||
+                !FreeFile(ttfdir, in->source, file, dest, sizeof(dest), &same))
+                return AA_INSTALL_EXISTS;
+            Join(in->fontfile, sizeof(in->fontfile), ttfdir, file);
+        }
     }
     if (!same)
     {

@@ -128,6 +128,8 @@ void mc_InstallOne(struct AAInstall *in, const char *path, LONG face,
     {
         case AA_INSTALL_OK:
             r->ok++;
+            if (in->renamed && !r->renamed[0])
+                snprintf(r->renamed, sizeof(r->renamed), "%s", in->name);
             if (!mgr_CheckFont(in))
                 snprintf(r->notopen, sizeof(r->notopen), "%s", in->name);
             break;

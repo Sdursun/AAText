@@ -234,9 +234,11 @@ ENV:ftcodepage.
   Install tab    "Add fonts..." (several files at once; each face of a
                  .ttc is a line of its own), "Remove", the sizes shown
                  in font requesters (8-16,18,20,24; every other size
-                 works too), "Replace fonts of the same name"
-                 (otherwise they are skipped; replaced files are kept
-                 as .bak), "Install". At the end diskfont opens each
+                 works too), "If the name is taken": skip the font,
+                 replace it (replaced files are kept as .bak) or
+                 install it under another name ("Arial 2", its file
+                 as arial_2.ttf if another arial.ttf is there),
+                 "Install". At the end diskfont opens each
                  font as a check. Select a font in the list to see
                  it in a few sizes below it (on palette screens in the
                  nearest palette colours), before it is installed;
@@ -349,7 +351,7 @@ TCP/IP stack and AmiSSL 5 (Aminet util/libs/AmiSSL-5).
 From the Shell:
 
   AATextManager FILES/M,FACE/N,CHARSET/K,ENGINE/K,SIZES/K,TO/K,
-                OVERWRITE/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K
+                OVERWRITE/S,NEWNAME/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K
 
   AATextManager Work:verdana.ttf CHARSET=latin5
   AATextManager Work:cambria.ttc FACE=1 SIZES=10-12,20
@@ -364,7 +366,9 @@ from the Settings tab is used. Font files go to the directories of the
 Settings tab; TO=<dir> installs into <dir> (font files in <dir>_ttf/)
 instead. ENGINE is the OT_Engine written into the .otag (default
 freetype2; with REPAIR, fonts with the engine aatext are changed to
-it). Without FILES and REPAIR the window opens.
+it). A font whose name is taken is skipped; OVERWRITE replaces it,
+NEWNAME installs it under another name ("Arial 2"). Without FILES and
+REPAIR the window opens.
 
 
 Settings

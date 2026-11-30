@@ -242,8 +242,10 @@ böylece Türkçe ve diğer harfler ENV:ftcodepage olmadan çalışır.
   Kur sekmesi    "Font ekle..." (birden çok dosya; bir .ttc'nin her
                  yüzü ayrı satırdır), "Çıkar", font seçicilerde
                  görünecek boyutlar (8-16,18,20,24; diğer boyutlar da
-                 çalışır), "Aynı adlı fontların yerine yaz" (yoksa
-                 atlanırlar; eski dosyalar .bak olarak saklanır), "Kur".
+                 çalışır), "Ad doluysa": fontu atla, yerine yaz (eski
+                 dosyalar .bak olarak saklanır) ya da başka adla kur
+                 ("Arial 2"; başka bir arial.ttf varsa dosyası
+                 arial_2.ttf olur), "Kur".
                  Sonunda diskfont her fontu denetim için açar. Listede bir
                  font seçilince altında birkaç boyutta önizlemesi
                  görünür (paletli ekranlarda en yakın palet
@@ -360,7 +362,7 @@ hakkında bilgi gitmez). Çalışan bir TCP/IP yığını ve AmiSSL 5 gerekir
 Shell'den:
 
   AATextManager FILES/M,FACE/N,CHARSET/K,ENGINE/K,SIZES/K,TO/K,
-                OVERWRITE/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K
+                OVERWRITE/S,NEWNAME/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K
 
   AATextManager Work:verdana.ttf CHARSET=latin5
   AATextManager Work:cambria.ttc FACE=1 SIZES=10-12,20
@@ -375,7 +377,9 @@ sekmesindeki varsayılan kullanılır. Font dosyaları Ayarlar sekmesindeki
 dizinlere gider; TO=<dizin> verilirse bunun yerine <dizin>'e kurulur
 (font dosyaları <dizin>_ttf/ altına). ENGINE, .otag'a yazılan
 OT_Engine'dir (varsayılan freetype2; REPAIR ile aatext motorlu fontlar
-buna çevrilir). FILES ve REPAIR verilmezse pencere açılır.
+buna çevrilir). Adı dolu olan font atlanır; OVERWRITE onun yerine yazar,
+NEWNAME onu başka bir adla ("Arial 2") kurar. FILES ve REPAIR verilmezse
+pencere açılır.
 
 
 Ayarlar

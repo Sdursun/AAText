@@ -54,7 +54,7 @@ enum
 {
     GID_TABS = 1, GID_CHARSET, GID_ENGINE,
     GID_FILES, GID_PVAA, GID_PVSP, GID_ADD, GID_REMOVE, GID_SIZES,
-    GID_OVERWRITE, GID_INSTALL,
+    GID_SAMENAME, GID_INSTALL,
     GID_CHECK, GID_REPAIRLIST, GID_CHANGEENGINE, GID_CHANGECHARSET,
     GID_CHANGENAME, GID_REPAIR,
     GID_DSCAN, GID_DFONTLIST, GID_DDELETE, GID_DREPORT,
@@ -566,7 +566,7 @@ static void ReadDirs(void)
 /* "3 installed, 1 skipped..." and the font diskfont cannot open */
 static void ShowResult(const struct MCResult *r)
 {
-    char msg[200];
+    char msg[300];
 
     snprintf(msg, sizeof(msg), GetString(MSG_INSTALLED), (long)r->ok,
              (long)r->skipped, (long)r->failed);
@@ -575,6 +575,12 @@ static void ShowResult(const struct MCResult *r)
         snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg), " ");
         snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg),
                  GetString(MSG_NOTOPEN), r->notopen);
+    }
+    if (r->renamed[0])
+    {
+        snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg), " ");
+        snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg),
+                 GetString(MSG_RENAMED), r->renamed);
     }
     SetStatus(msg);
     if (r->skipped)
@@ -600,7 +606,12 @@ static BOOL InstallSettings(struct AAInstall *in)
     }
     in->charset = Charset();
     in->engine = Engine();
-    in->overwrite = Get(obj[GID_OVERWRITE], MUIA_Selected) != 0;
+    {
+        ULONG how = Get(obj[GID_SAMENAME], MUIA_Cycle_Active);
+
+        in->overwrite = how == 1;
+        in->newname = how == 2;
+    }
     ReadDirs();
     return TRUE;
 }
@@ -631,6 +642,7 @@ static BOOL pvaa = TRUE;
 static UBYTE pvsp = PV_SUBPIXEL_OFF;
 static const char *spnames[4];
 static const char *srcnames[MC_NUM_SOURCES + 1];
+static const char *samenames[4];
 
 static Object *AAOptions(LONG aaid, LONG spid)
 {
@@ -669,7 +681,11 @@ static Object *InstallPage(void)
                 MUIA_CycleChain, TRUE,
             End,
         End,
-        Child, MkCheck(MSG_OVERWRITE, GID_OVERWRITE, FALSE),
+        Child, HGroup,
+            Child, MkLabel(MSG_SAMENAME, MUIO_Label_DoubleFrame),
+            Child, MkCycle(MSG_SAMENAME, GID_SAMENAME, samenames, 0),
+            Child, HSpace(0),
+        End,
         Child, HGroup,
             Child, MkButton(MSG_INSTALL, GID_INSTALL),
             Child, HSpace(0),
@@ -1621,6 +1637,8 @@ static BOOL OpenWin(LONG charset)
     srcnames[MC_SRC_GOOGLE] = GetString(MSG_DL_SRC_GOOGLE);
     srcnames[MC_SRC_WEB] = GetString(MSG_DL_SRC_WEB);
     srcnames[MC_SRC_MS] = GetString(MSG_DL_SRC_MS);
+    for (i = 0; i < 3; i++)
+        samenames[i] = GetString(MSG_SAMENAME_SKIP + i);
 
     app = ApplicationObject,
         MUIA_Application_Title, (ULONG)"AATextManager",

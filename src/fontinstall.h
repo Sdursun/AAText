@@ -37,6 +37,10 @@ struct AAInstall
     UWORD sizes[AA_INSTALL_MAXSIZES];
     LONG  numsizes;
     BOOL  overwrite;        /* replace a font of the same name (backups) */
+    BOOL  newname;          /* name taken (and overwrite not set): install
+                               as "Arial 2", "Arial 3" ..., and the font
+                               file as "arial_2.ttf" if one of that name
+                               but another size is there */
 
     /* out */
     struct AAFontInfo info;
@@ -44,6 +48,7 @@ struct AAInstall
                                "verdanabold", see aa_FontLegacyName()) */
     char  fontfile[256];    /* as written into the .otag */
     BOOL  replaced;         /* old .font/.otag kept as .bak */
+    BOOL  renamed;          /* installed under another name (newname) */
     BOOL  copied;           /* FALSE: the font file was already there */
 };
 

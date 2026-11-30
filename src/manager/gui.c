@@ -84,7 +84,7 @@ struct Library *WindowBase, *LayoutBase, *ClickTabBase, *ChooserBase,
 enum
 {
     GID_TABS = 1, GID_CHARSET, GID_ENGINE,
-    GID_FILES, GID_PREVIEW, GID_PVAA, GID_PVSP, GID_DLSP, GID_ADD, GID_REMOVE, GID_SIZES, GID_OVERWRITE, GID_INSTALL,
+    GID_FILES, GID_PREVIEW, GID_PVAA, GID_PVSP, GID_DLSP, GID_ADD, GID_REMOVE, GID_SIZES, GID_SAMENAME, GID_INSTALL,
     GID_CHECK, GID_REPAIRLIST, GID_CHANGEENGINE, GID_CHANGECHARSET, GID_CHANGENAME, GID_REPAIR,
     GID_DSCAN, GID_DSCANSUM, GID_DFONTLIST, GID_DDETAIL1, GID_DDETAIL2,
     GID_DDETAIL3, GID_DDETAIL4, GID_DDETAIL5, GID_DADVICE, GID_DDELETE, GID_DREPORT,
@@ -100,7 +100,7 @@ enum
 static struct Gadget *gads[GID_COUNT];
 static Object *winobj, *pages;
 static struct Window *win;
-static struct List pvsplist, dlsplist, dlsrclist;
+static struct List pvsplist, dlsplist, dlsrclist, samenamelist;
 static struct List tablist, charsetlist, defcharsetlist, enginelist, filelb, repairlb,
                    diaglb, dllb;
 static char statustext[200];
@@ -429,6 +429,12 @@ static void ShowResult(const struct MCResult *r)
         snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg),
                  GetString(MSG_NOTOPEN), r->notopen);
     }
+    if (r->renamed[0])
+    {
+        snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg), " ");
+        snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg),
+                 GetString(MSG_RENAMED), r->renamed);
+    }
     SetStatus(msg);
     if (r->skipped)
     {
@@ -459,7 +465,12 @@ static BOOL InstallSettings(struct AAInstall *in)
     }
     in->charset = Charset();
     in->engine = Engine();
-    in->overwrite = GetGad(GID_OVERWRITE, GA_Selected) != 0;
+    {
+        ULONG how = GetGad(GID_SAMENAME, CHOOSER_Selected);
+
+        in->overwrite = how == 1;
+        in->newname = how == 2;
+    }
     ReadDirs();
     return TRUE;
 }
@@ -642,6 +653,8 @@ static void FreeLists(void)
         FreeChooserNode(n);
     while ((n = RemHead(&dlsrclist)))
         FreeChooserNode(n);
+    while ((n = RemHead(&samenamelist)))
+        FreeChooserNode(n);
     while ((n = RemHead(&dlsplist)))
         FreeChooserNode(n);
     FreeListBrowserList(&filelb);
@@ -746,12 +759,17 @@ static Object *InstallPage(void)
         End,
         Label(GetString(MSG_SIZES)),
         CHILD_WeightedHeight, 0,
-        LAYOUT_AddChild, gads[GID_OVERWRITE] =
-                         (struct Gadget *)CheckBoxObject,
-            GA_ID, GID_OVERWRITE,
-            GA_Text, (ULONG)GetString(MSG_OVERWRITE),
-            GA_Selected, FALSE,
+        LAYOUT_AddChild, HLayoutObject,
+            LAYOUT_AddChild, gads[GID_SAMENAME] =
+                             (struct Gadget *)ChooserObject,
+                GA_ID, GID_SAMENAME,
+                CHOOSER_PopUp, TRUE,
+                CHOOSER_Labels, (ULONG)&samenamelist,
+                CHOOSER_Selected, 0,
+            End,
+            CHILD_WeightedWidth, 0,
         End,
+        Label(GetString(MSG_SAMENAME)),
         CHILD_WeightedHeight, 0,
         LAYOUT_AddChild, HLayoutObject,
             LAYOUT_AddChild, gads[GID_INSTALL] = MakeButton(GID_INSTALL,
@@ -1792,6 +1810,8 @@ static BOOL OpenWin(struct Screen *scr, LONG charset)
     AddChoice(&dlsrclist, GetString(MSG_DL_SRC_GOOGLE));
     AddChoice(&dlsrclist, GetString(MSG_DL_SRC_WEB));
     AddChoice(&dlsrclist, GetString(MSG_DL_SRC_MS));
+    for (i = 0; i < 3; i++)
+        AddChoice(&samenamelist, GetString(MSG_SAMENAME_SKIP + i));
 
     winobj = WindowObject,
         WA_Title, (ULONG)GetString(MSG_TITLE),
@@ -1958,6 +1978,7 @@ int mgr_RunGUI(const char *language)
     NewList(&pvsplist);
     NewList(&dlsplist);
     NewList(&dlsrclist);
+    NewList(&samenamelist);
     NewList(&filelb);
     NewList(&repairlb);
     NewList(&diaglb);

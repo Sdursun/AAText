@@ -4,7 +4,7 @@
  * Started from Workbench, or from the Shell without FILES or REPAIR,
  * it opens its window (gui.c). Shell use:
  *   AATextManager FILES/M,FACE/N,CHARSET/K,ENGINE/K,SIZES/K,TO/K,
- *                 OVERWRITE/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K
+ *                 OVERWRITE/S,NEWNAME/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K
  *
  * FreeType comes from freetype2.library.
  */
@@ -50,9 +50,9 @@ static const char version[] __attribute__((used)) =
 /* stack the Shell gives the program (V47); main() also makes sure */
 static const char stackcookie[] __attribute__((used)) = "$STACK:65536";
 
-#define TEMPLATE "FILES/M,FACE/N,CHARSET/K,ENGINE/K,SIZES/K,TO/K,OVERWRITE/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K"
+#define TEMPLATE "FILES/M,FACE/N,CHARSET/K,ENGINE/K,SIZES/K,TO/K,OVERWRITE/S,NEWNAME/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K"
 enum { ARG_FILES, ARG_FACE, ARG_CHARSET, ARG_ENGINE, ARG_SIZES, ARG_TO,
-       ARG_OVERWRITE, ARG_REPAIR, ARG_APPLY, ARG_RENAME, ARG_LANGUAGE,
+       ARG_OVERWRITE, ARG_NEWNAME, ARG_REPAIR, ARG_APPLY, ARG_RENAME, ARG_LANGUAGE,
        ARG_COUNT };
 
 static LONG Stricmp_(CONST_STRPTR a, CONST_STRPTR b)
@@ -378,6 +378,7 @@ static int Main(int argc, char **argv)
     if (args[ARG_FACE])
         in.face = *(LONG *)args[ARG_FACE];
     in.overwrite = args[ARG_OVERWRITE] != 0;
+    in.newname = args[ARG_NEWNAME] != 0;
     if (args[ARG_SIZES] && !mgr_ParseSizes((const char *)args[ARG_SIZES], &in))
     {
         Printf("AATextManager: bad SIZES (example: 8-16,18,20,24)\n");
@@ -402,7 +403,8 @@ static int Main(int argc, char **argv)
         case AA_INSTALL_OK:
             Printf("%s: installed as %s (%s %s)%s\n", (LONG)in.source,
                    (LONG)in.name, (LONG)in.info.family, (LONG)in.info.style,
-                   (LONG)(in.replaced ? ", old files kept as .bak" : ""));
+                   (LONG)(in.replaced ? ", old files kept as .bak" :
+                          in.renamed ? ", the name was taken" : ""));
             if (in.info.numfaces > 1)
                 Printf("  file has %ld faces; this was FACE %ld\n",
                        in.info.numfaces, in.face);
@@ -426,7 +428,8 @@ static int Main(int argc, char **argv)
             break;
         case AA_INSTALL_EXISTS:
             Printf("%s: %s already exists, skipped (OVERWRITE replaces "
-                   "it)\n", (LONG)in.source, (LONG)in.name);
+                   "it, NEWNAME installs it under another name)\n",
+                   (LONG)in.source, (LONG)in.name);
             warn = RETURN_WARN;
             break;
         default:

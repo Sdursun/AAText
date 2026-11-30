@@ -104,6 +104,8 @@ struct MCResult
     char notopen[32];       /* installed, but diskfont cannot open it */
     char taken[32];         /* the first name skipped because a font of
                                that name is there ("Arial") */
+    char renamed[32];       /* the first font installed under another
+                               name ("Arial 2"), see AAInstall.newname */
 };
 
 /* Install the font file path (face) with in's settings; counts into r.

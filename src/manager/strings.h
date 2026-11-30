@@ -29,7 +29,6 @@
     S(MSG_COL_FACE,         11, "Face") \
     S(MSG_COL_FILE,         12, "File") \
     S(MSG_SIZES,            13, "Sizes") \
-    S(MSG_OVERWRITE,        14, "Replace fonts of the same name") \
     S(MSG_INSTALL,          15, "_Install") \
     S(MSG_ADD_TITLE,        16, "Choose TrueType/OpenType fonts") \
     S(MSG_NOTFONT,          17, "%s is not a font FreeType can read.") \
@@ -175,7 +174,12 @@
     S(MSG_DL_SRC_MS,       166, "Microsoft core fonts") \
     S(MSG_DL_MSLICENCE,    167, "These are Microsoft's \"TrueType core fonts for the Web\",\ndownloaded from the corefonts project on SourceForge.\n\nMicrosoft's licence for them (from the installer) is in\n%s\nBy using the fonts you accept it.") \
     S(MSG_DL_MSLICENCE_GADS, 168, "Accept|Show licence|Cancel") \
-    S(MSG_TAKEN,           169, "%ld font(s) not installed: FONTS: has a font named\n\"%s\" already (installed before, or another font\nof that name, e.g. of another font engine).\n\nTo replace it, tick \"Replace fonts of the same name\"\nand install again; the old files are kept as .bak.") \
+    S(MSG_TAKEN,           169, "%ld font(s) not installed: FONTS: has a font named\n\"%s\" already (installed before, or another font\nof that name, e.g. of another font engine).\n\nTo replace it (the old files are kept as .bak) or to\ninstall it under another name, choose that at\n\"If the name is taken\" and install again.") \
+    S(MSG_SAMENAME,        170, "If the name is taken") \
+    S(MSG_SAMENAME_SKIP,   171, "Skip the font") \
+    S(MSG_SAMENAME_REPLACE, 172, "Replace it (old files kept as .bak)") \
+    S(MSG_SAMENAME_NEW,    173, "Install under another name") \
+    S(MSG_RENAMED,         174, "Installed under another name: %s.") \
     S(MSG_REPAIR_ASK_NAME, 162, "Repair %ld fonts?\n\nThe original .otag files are kept as .otag.bak.\nRenamed fonts must be chosen again where Font prefs\nor a program use them by their old name.")
 
 #define S(id, n, s) id = n,
