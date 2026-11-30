@@ -397,6 +397,12 @@ static int Main(int argc, char **argv)
             Printf("%s: not a font FreeType can read\n", (LONG)in.source);
             warn = RETURN_WARN;
             break;
+        case AA_INSTALL_EMOJI:
+            Printf("%s: a colour emoji font, not installed (programs that "
+                   "use freetype2.library directly can draw it)\n",
+                   (LONG)in.source);
+            warn = RETURN_WARN;
+            break;
         case AA_INSTALL_EXISTS:
             Printf("%s: %s already exists, skipped (OVERWRITE replaces "
                    "it)\n", (LONG)in.source, (LONG)in.name);

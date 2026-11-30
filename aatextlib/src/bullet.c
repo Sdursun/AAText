@@ -38,6 +38,7 @@
 
 #include "lib.h"
 #include "../../src/gposkern.h"     /* shared with AAText */
+#include "../../src/emojiface.h"    /* the same rule as AAText */
 #include <libraries/freetype2.h>
 
 #define REG(r, decl) register decl __asm(#r)
@@ -206,6 +207,21 @@ static LONG open_face(struct FT2Engine *e)
     if (err)
     {
         D(("ft2: FT_New_Face %s: %ld\n", (ULONG)e->fontfile, err));
+        e->face = NULL;
+        return seterr(e, OTERR_BadFace);
+    }
+    /*
+     * Colour emoji fonts (../src/emojiface.h): CBDT/sbix fonts have
+     * strikes of about 100 ppem and no real outlines, so as a diskfont
+     * font every glyph would come out at the strike size (or empty);
+     * COLR fonts without letters draw nothing for text. Not text fonts;
+     * programs draw them with FT_LOAD_COLOR. Plain bitmap fonts (BDF,
+     * PCF, FNT) still go through select_strike().
+     */
+    if (aa_IsEmojiFace(e->face))
+    {
+        D(("ft2: %s is a colour emoji font\n", (ULONG)e->fontfile));
+        FT_Done_Face(e->face);
         e->face = NULL;
         return seterr(e, OTERR_BadFace);
     }

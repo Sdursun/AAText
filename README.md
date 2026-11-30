@@ -60,6 +60,14 @@ and MUI programs — everything that draws text through `graphics.library`.
 
 Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
 
+## Changes since 0.48 (not released yet)
+
+- **Colour emoji fonts are left alone.** Emoji fonts (Noto Color Emoji,
+  OpenMoji, Twemoji Mozilla) have no letters to draw text with. AAText now
+  leaves them to the system instead of drawing garbage, and AATextManager
+  does not install them as Amiga fonts ("a colour emoji font"). Programs
+  that use freetype2.library directly can still draw them.
+
 ## Changes in 0.48
 
 - **Faster background reading where it helps.** For JAM1 text AAText reads
@@ -243,6 +251,14 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
   ![AATextManager: kurulacak fontlar, bir .ttc'nin her yüzü ayrı satır, seçilen fontun önizlemesiyle](docs/screenshots/aatextmanager.png)
 
 - Bitmap fontlara ve paletli (AGA) ekranlara dokunmaz.
+
+**0.48'den sonraki değişiklikler (henüz yayınlanmadı):**
+
+- **Renkli emoji fontlarına dokunulmaz.** Emoji fontlarında (Noto Color
+  Emoji, OpenMoji, Twemoji Mozilla) yazı yazacak harf yoktur. AAText artık
+  bunları çöp çizmek yerine sisteme bırakır, AATextManager da bunları Amiga
+  fontu olarak kurmaz ("renkli bir emoji fontu"). freetype2.library'yi
+  doğrudan kullanan programlar onları yine çizebilir.
 
 **0.48'deki değişiklikler:**
 

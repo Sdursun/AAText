@@ -113,7 +113,7 @@ headers $(GEN) $(GEN_HDRS) &: src/freetype2.funcs tools/genfuncs.py
 
 $(BUILDDIR)/libinit.o: $(GEN)
 
-$(BUILDDIR)/%.o: src/%.c src/*.h ../src/gposkern.h include/libraries/freetype2.h | $(BUILDDIR)
+$(BUILDDIR)/%.o: src/%.c src/*.h ../src/gposkern.h ../src/emojiface.h include/libraries/freetype2.h | $(BUILDDIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 $(BUILDDIR)/%.o: src/%.s | $(BUILDDIR)

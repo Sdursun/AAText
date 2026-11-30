@@ -363,9 +363,17 @@ static void AddFiles(void)
             if (!NameFromLock(a->wa_Lock, (STRPTR)path, sizeof(path)) ||
                 !AddPart((STRPTR)path, a->wa_Name, sizeof(path)))
                 continue;
-            if (!mc_AddFile(path))
+            switch (mc_AddFile(path))
+            {
+            case MC_ADD_NOTFONT:
                 snprintf(msg, sizeof(msg), GetString(MSG_NOTFONT),
                          (const char *)a->wa_Name);
+                break;
+            case MC_ADD_EMOJI:
+                snprintf(msg, sizeof(msg), GetString(MSG_EMOJIFONT),
+                         (const char *)a->wa_Name);
+                break;
+            }
         }
         Busy(FALSE);
         ShowFiles();

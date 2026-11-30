@@ -58,6 +58,7 @@ void FT_Done_Memory(FT_Memory memory);
 #include "fontfile.h"
 #include "debug.h"
 #include "gposkern.h"
+#include "emojiface.h"
 
 #define AA_STACK_SIZE   (32 * 1024)
 #define AA_HASH_SIZE    256
@@ -460,12 +461,28 @@ static LONG InitLibraryOnStack(APTR arg)
     return SetHintingOnStack(NULL);
 }
 
+/*
+ * LoadFace(): no outlines to draw text with. AAText renders outlines
+ * only: bitmap-only fonts (BDF, PCF, CBDT/sbix emoji) and colour emoji
+ * fonts without letters (emojiface.h) are left to the system. Without
+ * PNG support AAText's FreeType does not even mark CBDT fonts as colour
+ * fonts, so the scalable test is what catches them here.
+ */
+#define AA_ERR_EMOJI 0x7FFF
+
 static LONG OpenFaceOnStack(APTR arg)
 {
     struct AAFace *f = arg;
+    LONG err = FT_New_Memory_Face(aa_FTLib, f->data, f->size, f->facenum,
+                                  &f->face);
 
-    return FT_New_Memory_Face(aa_FTLib, f->data, f->size, f->facenum,
-                              &f->face);
+    if (!err && (!FT_IS_SCALABLE(f->face) || aa_IsEmojiFace(f->face)))
+    {
+        FT_Done_Face(f->face);
+        f->face = NULL;
+        err = AA_ERR_EMOJI;
+    }
+    return err;
 }
 
 static LONG DoneLibraryOnStack(APTR arg)
@@ -641,10 +658,14 @@ static BOOL LoadFace(struct AAFace *f, BOOL report)
         aa_FontGen++;
     }
     ReleaseSemaphore(&aa_GlyphSem);
-    if (err)
-    {
+    if (err == AA_ERR_EMOJI)
+        ReportError(report, "AAText: %s has no outlines (bitmap or "
+                    "emoji font), left to the system\n", (LONG)f->path, 0);
+    else if (err)
         ReportError(report, "AAText: FreeType error %ld opening %s\n",
                     err, (LONG)f->path);
+    if (err)
+    {
         FreeVec(f->data);
         f->data = NULL;
         f->face = NULL;

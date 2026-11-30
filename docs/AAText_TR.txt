@@ -576,6 +576,11 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
+0.49  (henüz yayınlanmadı)
+      Renkli emoji fontlarında (Noto Color Emoji, OpenMoji, Twemoji
+      Mozilla) harf yoktur: AAText bunları çöp çizmek yerine sisteme
+      bırakır, AATextManager da bunları kurmaz.
+
 0.48  (26.11.2026)
       Yeni ayar "directread auto|on|off": JAM1 yazının altındaki
       arka plan ReadPixelArray() yerine doğrudan ekran belleğinden

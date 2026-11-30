@@ -558,6 +558,11 @@ Please include the output of the debug version:
 History
 -------
 
+0.49  (not released yet)
+      Colour emoji fonts (Noto Color Emoji, OpenMoji, Twemoji Mozilla)
+      have no letters: AAText leaves them to the system instead of
+      drawing garbage, and AATextManager does not install them.
+
 0.48  (26.11.2026)
       New setting "directread auto|on|off": the background under JAM1
       text can be read straight from the screen memory instead of with

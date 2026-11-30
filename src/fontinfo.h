@@ -16,6 +16,9 @@ struct AAFontInfo
     char  style[64];
     LONG  numfaces;         /* faces in the file (.ttc: more than 1) */
     BOOL  bold, italic, fixed, serif;
+    BOOL  emoji;            /* colour emoji font (CBDT/sbix bitmaps, or
+                               COLR without letters): no use as an Amiga
+                               text font, see aa_IsEmojiFace() */
     UWORD weight;           /* OS/2 usWeightClass, 400 if unknown */
     UWORD width;            /* OS/2 usWidthClass 1..9, 5 if unknown */
     UWORD unitsperem;

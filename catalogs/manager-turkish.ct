@@ -310,3 +310,5 @@ MSG_HELP_NOFILE
 Belgeler kurulu değil:\n%s\n\nInstall-AAText ile kurun ("Belgeler").
 MSG_CHARSET_AMIGAE2
 Amiga-E2 (Çekçe, Slovakça)
+MSG_EMOJIFONT
+%s renkli bir emoji fontu: kurulmadı (Amiga fontu olarak kullanılamaz).

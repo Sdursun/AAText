@@ -184,6 +184,8 @@ LONG aa_InstallFont(struct AAInstall *in)
     in->replaced = in->copied = FALSE;
     if (!aa_GetFontInfo(in->source, in->face, &in->info))
         return AA_INSTALL_NOTFONT;
+    if (in->info.emoji)
+        return AA_INSTALL_EMOJI;
     aa_FontBaseName(&in->info, in->name, 26);   /* 30 - ".otag" */
     if (!in->name[0])
         strcpy(in->name, "font");

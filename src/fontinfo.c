@@ -20,6 +20,7 @@
 #endif
 
 #include "fontinfo.h"
+#include "emojiface.h"
 
 /*
  * OT_SpaceWidth is the space advance in units of 8820 per em: that is
@@ -105,6 +106,7 @@ BOOL aa_GetFontInfo(const char *path, LONG facenum, struct AAFontInfo *info)
         info->bold = (face->style_flags & FT_STYLE_FLAG_BOLD) != 0;
         info->italic = (face->style_flags & FT_STYLE_FLAG_ITALIC) != 0;
         info->fixed = FT_IS_FIXED_WIDTH(face) != 0;
+        info->emoji = aa_IsEmojiFace(face) != 0;
         info->unitsperem = face->units_per_EM;
         info->weight = info->bold ? 700 : 400;
         info->width = 5;

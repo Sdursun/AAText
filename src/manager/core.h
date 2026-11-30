@@ -73,9 +73,11 @@ const char *mc_FontLabel(const struct AADiagEntry *e);
 
 /* ---- Install ---- */
 
-/* Add a file, one entry per face (twice: nothing new); FALSE if
-   FreeType cannot read it. */
-BOOL mc_AddFile(const char *path);
+/* Add a file, one entry per face (twice: nothing new). Returns
+   MC_ADD_OK, MC_ADD_NOTFONT if FreeType cannot read it, or MC_ADD_EMOJI
+   for a colour emoji font (not added: no use as an Amiga font). */
+enum { MC_ADD_OK = 0, MC_ADD_NOTFONT, MC_ADD_EMOJI };
+LONG mc_AddFile(const char *path);
 void mc_RemoveFile(LONG i);
 
 struct MCResult

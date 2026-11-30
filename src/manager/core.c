@@ -81,20 +81,22 @@ const char *mc_FontLabel(const struct AADiagEntry *e)
 /* Install                                                             */
 /* ------------------------------------------------------------------ */
 
-BOOL mc_AddFile(const char *path)
+LONG mc_AddFile(const char *path)
 {
     LONG face = 0, faces = 1, i;
 
     /* listed already (added twice): nothing new */
     for (i = 0; i < mcore.numfiles; i++)
         if (!Stricmp((CONST_STRPTR)mcore.files[i].path, (CONST_STRPTR)path))
-            return TRUE;
+            return MC_ADD_OK;
     while (face < faces && mcore.numfiles < MC_MAX_FILES)
     {
         struct FileEntry *f = &mcore.files[mcore.numfiles];
 
         if (!aa_GetFontInfo(path, face, &f->info))
-            return face > 0;
+            return face > 0 ? MC_ADD_OK : MC_ADD_NOTFONT;
+        if (f->info.emoji)
+            return MC_ADD_EMOJI;
         snprintf(f->path, sizeof(f->path), "%s", path);
         f->face = face;
         snprintf(f->facetext, sizeof(f->facetext), "%ld", (long)face);
@@ -102,7 +104,7 @@ BOOL mc_AddFile(const char *path)
         mcore.numfiles++;
         face++;
     }
-    return TRUE;
+    return MC_ADD_OK;
 }
 
 void mc_RemoveFile(LONG i)

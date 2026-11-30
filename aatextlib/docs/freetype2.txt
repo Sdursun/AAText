@@ -159,7 +159,10 @@ a PiStorm (68040 class) and must be scaled to the text size by the
 program; keep it in RAM: or a cache for speed.
 
 AAText and other programs that draw with Text() cannot show emoji:
-Text() takes 8-bit characters.
+Text() takes 8-bit characters. The font engine therefore refuses colour
+emoji fonts (CBDT/sbix, and COLR fonts without letters) as Amiga fonts,
+and AATextManager does not install them; copy them anywhere and give
+programs that use FreeType directly their path.
 
 
 For programmers
