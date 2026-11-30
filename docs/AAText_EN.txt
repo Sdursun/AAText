@@ -592,7 +592,7 @@ Please include the output of the debug version:
 History
 -------
 
-0.51  (not released yet)
+0.51  (30.11.2026)
       harfbuzz.library 15.1.0.3 comes with AAText (Libs/; the installer
       offers it as a part, for programs that use it).
 

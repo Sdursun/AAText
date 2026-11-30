@@ -60,6 +60,15 @@ and MUI programs — everything that draws text through `graphics.library`.
 
 Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
 
+## Changes in 0.51
+
+- **harfbuzz.library comes with AAText.** The package carries
+  `harfbuzz.library` 15.1.0.3 (HarfBuzz OpenType text shaping) in `Libs/`
+  for programs that use it; AAText itself does not need it. Install-AAText
+  offers it as a part (on by default), copies it only over an older one
+  (the whole version is compared, as for freetype2.library) and leaves it
+  on "Remove". Its SDK and tools stay in `harfbuzz.lha`.
+
 ## Changes in 0.50
 
 - **Download more fonts.** AATextManager's Download tab has a "Source":
@@ -284,6 +293,16 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
   ![AATextManager: kurulacak fontlar, bir .ttc'nin her yüzü ayrı satır, seçilen fontun önizlemesiyle](docs/screenshots/aatextmanager.png)
 
 - Bitmap fontlara ve paletli (AGA) ekranlara dokunmaz.
+
+**0.51'deki değişiklikler:**
+
+- **harfbuzz.library AAText'le birlikte gelir.** Pakette, onu kullanan
+  programlar için `Libs/` altında `harfbuzz.library` 15.1.0.3 (HarfBuzz
+  OpenType yazı biçimlendirme) var; AAText'in kendisi kullanmaz.
+  Install-AAText onu bir parça olarak sunar (varsayılan açık), yalnızca
+  daha eskisinin üzerine kopyalar (freetype2.library gibi sürüm tam
+  numarasıyla karşılaştırılır) ve "Kaldır"da ona dokunmaz. SDK'sı ve
+  araçları `harfbuzz.lha`'da kalır.
 
 **0.50'deki değişiklikler:**
 

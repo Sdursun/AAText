@@ -2,7 +2,7 @@ Short:        Antialiased TrueType text, AmigaOS 3.x
 Author:       Serkan Dursun
 Uploader:     Serkan Dursun <blasterreal@gmail.com>
 Type:         util/wb
-Version:      0.50
+Version:      0.51
 Replaces:     util/wb/AAText.lha
 Architecture: m68k-amigaos >= 3.1.0
 Distribution: Aminet
@@ -68,6 +68,8 @@ tested yet; the ReAction GUIs need 3.2, use the MUI ones there.
 Please report your results: https://github.com/Sdursun/AAText/issues
 
 Changes since 0.34
+- 0.51: harfbuzz.library 15.1.0.3 comes with AAText (Libs/; the
+  installer offers it, for programs that use it).
 - 0.50: AATextManager's Download tab gets a "Source": Google Fonts,
   Web fonts (DejaVu, Liberation, Selawik, Wine Tahoma, from their
   projects) and Microsoft core fonts (Arial, Times New Roman, Verdana,

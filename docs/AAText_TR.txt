@@ -612,7 +612,7 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
-0.51  (henüz yayınlanmadı)
+0.51  (30.11.2026)
       harfbuzz.library 15.1.0.3 AAText'le birlikte gelir (Libs/; kurulum
       programı onu kullanan programlar için bir parça olarak sunar).
 
