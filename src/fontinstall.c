@@ -190,6 +190,23 @@ LONG aa_InstallFont(struct AAInstall *in)
     if (!in->name[0])
         strcpy(in->name, "font");
 
+    /* installed before under the old lower case name (AATextManager
+       before 0.50, FTManager): that one is the font, not a second copy;
+       Repair renames it if wanted */
+    {
+        char old[26];
+
+        aa_FontLegacyName(&in->info, old, sizeof(old));
+        if (old[0] && strcmp(old, in->name))
+        {
+            strcpy(leaf, old);
+            strcat(leaf, ".otag");
+            Join(otagpath, sizeof(otagpath), in->fonts, leaf);
+            if (Exists(otagpath))
+                strcpy(in->name, old);
+        }
+    }
+
     strcpy(leaf, in->name);
     strcat(leaf, ".font");
     Join(fontpath, sizeof(fontpath), in->fonts, leaf);

@@ -391,7 +391,58 @@ static BOOL FreeTypeEngine(const char *engine)
            !Stricmp((CONST_STRPTR)engine, (CONST_STRPTR)"aatext");
 }
 
-ULONG aa_RepairNeeded(const struct AADiagEntry *e, const struct AARepair *r)
+static BOOL FontPath(char *buf, const char *dir, const char *name,
+                     const char *ext);
+
+/*
+ * e->newname is not taken by another font in e's directory: no other
+ * .otag or .font of that name ("Arial" may be a font of its own, of
+ * another engine). The same file in other case does not count.
+ */
+static BOOL NameFree(const struct AADiagEntry *e)
+{
+    static const char *const ext[2] = { ".otag", ".font" };
+    char dir[AA_FONTFILE_LEN], from[AA_FONTFILE_LEN], to[AA_FONTFILE_LEN];
+    LONG i;
+
+    Copy(dir, e->otag, sizeof(dir));
+    *PathPart((CONST_STRPTR)dir) = 0;
+    for (i = 0; i < 2; i++)
+    {
+        BPTR a, b;
+        BOOL taken;
+
+        if (!FontPath(from, dir, e->name, ext[i]) ||
+            !FontPath(to, dir, e->newname, ext[i]))
+            return FALSE;
+        if (!(b = Lock((CONST_STRPTR)to, ACCESS_READ)))
+            continue;
+        a = Lock((CONST_STRPTR)from, ACCESS_READ);
+        taken = !a || SameLock(a, b) != LOCK_SAME;
+        if (a)
+            UnLock(a);
+        UnLock(b);
+        if (taken)
+            return FALSE;
+    }
+    return TRUE;
+}
+
+/* the name aa_FontBaseName() gives e's face, into e->newname (once) */
+static void NewName(struct AADiagEntry *e)
+{
+    static struct AAFontInfo fi;
+
+    if (e->namedone)
+        return;
+    e->namedone = 1;
+    e->newname[0] = 0;
+    if (aa_GetFontInfo(e->found[0] ? e->found : e->want, e->facenum, &fi) &&
+        !fi.emoji)
+        aa_FontBaseName(&fi, e->newname, 26);   /* 30 - ".otag" */
+}
+
+ULONG aa_RepairNeeded(struct AADiagEntry *e, const struct AARepair *r)
 {
     ULONG what = 0;
 
@@ -418,7 +469,81 @@ ULONG aa_RepairNeeded(const struct AADiagEntry *e, const struct AARepair *r)
     if ((r->what & AA_REPAIR_WIDTH) && e->widecells &&
         FreeTypeEngine(e->engine))
         what |= AA_REPAIR_WIDTH;
+    if ((r->what & AA_REPAIR_NAME) && FreeTypeEngine(e->engine))
+    {
+        NewName(e);
+        if (e->newname[0] && strcmp(e->newname, e->name) && NameFree(e))
+            what |= AA_REPAIR_NAME;
+    }
     return what;
+}
+
+/* dir/name+ext into buf (AA_FONTFILE_LEN); FALSE if too long */
+static BOOL FontPath(char *buf, const char *dir, const char *name,
+                     const char *ext)
+{
+    char leaf[64];
+
+    if (strlen(name) + strlen(ext) >= sizeof(leaf))
+        return FALSE;
+    strcpy(leaf, name);
+    strcat(leaf, ext);
+    Copy(buf, dir, AA_FONTFILE_LEN);
+    return AddPart((STRPTR)buf, (CONST_STRPTR)leaf, AA_FONTFILE_LEN);
+}
+
+/*
+ * Rename the font e from e->name to e->newname in the directory of its
+ * .otag: .otag, .font, .otag.bak and a directory of bitmap sizes, those
+ * that exist. Nothing is renamed if a new name is taken by another file
+ * (the same file in other case is fine: FFS renames "ubuntu" to
+ * "Ubuntu"); a failed rename undoes the ones before.
+ */
+#define NUM_EXT 4
+
+static LONG RenameFont(struct AADiagEntry *e)
+{
+    static const char *const ext[NUM_EXT] =
+        { ".otag", ".font", ".otag.bak", "" };
+    static char dir[AA_FONTFILE_LEN], from[NUM_EXT][AA_FONTFILE_LEN],
+                to[NUM_EXT][AA_FONTFILE_LEN];
+    UBYTE there[NUM_EXT];
+    LONG i;
+
+    Copy(dir, e->otag, sizeof(dir));
+    *PathPart((CONST_STRPTR)dir) = 0;
+    for (i = 0; i < NUM_EXT; i++)
+    {
+        BPTR a, b;
+        BOOL taken;
+
+        if (!FontPath(from[i], dir, e->name, ext[i]) ||
+            !FontPath(to[i], dir, e->newname, ext[i]))
+            return AA_FIX_NAME;
+        a = Lock((CONST_STRPTR)from[i], ACCESS_READ);
+        b = Lock((CONST_STRPTR)to[i], ACCESS_READ);
+        there[i] = a != 0;
+        taken = b && (!a || SameLock(a, b) != LOCK_SAME);
+        if (a)
+            UnLock(a);
+        if (b)
+            UnLock(b);
+        if (taken)
+            return AA_FIX_NAME;
+    }
+    if (!there[0])
+        return AA_FIX_NAME;
+    for (i = 0; i < NUM_EXT; i++)
+        if (there[i] && !Rename((CONST_STRPTR)from[i], (CONST_STRPTR)to[i]))
+        {
+            while (--i >= 0)
+                if (there[i])
+                    Rename((CONST_STRPTR)to[i], (CONST_STRPTR)from[i]);
+            return AA_FIX_NAME;
+        }
+    Copy(e->name, e->newname, sizeof(e->name));
+    Copy(e->otag, to[0], sizeof(e->otag));
+    return AA_FIX_OK;
 }
 
 /*
@@ -487,6 +612,19 @@ LONG aa_RepairOTag(struct AADiagEntry *e, const struct AARepair *r,
     backup[0] = 0;
     if (!what)
         return AA_FIX_NOTHING;
+    if (what == AA_REPAIR_NAME)
+    {
+        /* only the name: the .otag stays as it is, no backup */
+        result = RenameFont(e);
+        if (result == AA_FIX_OK && (buf = AllocVec(MAX_OTAG, MEMF_ANY)))
+        {
+            e->want[0] = e->found[0] = e->engine[0] = 0;
+            e->namedone = 0;
+            Check(e, buf);
+            FreeVec(buf);
+        }
+        return result;
+    }
     buf = AllocVec(MAX_OTAG * 2, MEMF_ANY);
     if (!buf)
         return AA_FIX_READ;
@@ -512,11 +650,22 @@ LONG aa_RepairOTag(struct AADiagEntry *e, const struct AARepair *r,
             result = AA_FIX_BACKUP;
         if (result == AA_FIX_OK && !WriteAll(e->otag, out, newlen))
             result = AA_FIX_WRITE;
+        /* the .otag is repaired; the name goes last (the backup with it) */
+        if (result == AA_FIX_OK && (what & AA_REPAIR_NAME))
+        {
+            result = RenameFont(e);
+            if (result == AA_FIX_OK)
+            {
+                Copy(backup, e->otag, AA_FONTFILE_LEN - 4);
+                strcat(backup, ".bak");
+            }
+        }
     }
     if (result != AA_FIX_BACKUP && result != AA_FIX_READ)
     {
         /* check again what is on disk now */
         e->want[0] = e->found[0] = e->engine[0] = 0;
+        e->namedone = 0;
         Check(e, buf);
     }
     FreeVec(buf);

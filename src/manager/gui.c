@@ -84,7 +84,7 @@ enum
 {
     GID_TABS = 1, GID_CHARSET, GID_ENGINE,
     GID_FILES, GID_PREVIEW, GID_PVAA, GID_PVSP, GID_DLSP, GID_ADD, GID_REMOVE, GID_SIZES, GID_OVERWRITE, GID_INSTALL,
-    GID_CHECK, GID_REPAIRLIST, GID_CHANGEENGINE, GID_CHANGECHARSET, GID_REPAIR,
+    GID_CHECK, GID_REPAIRLIST, GID_CHANGEENGINE, GID_CHANGECHARSET, GID_CHANGENAME, GID_REPAIR,
     GID_DSCAN, GID_DSCANSUM, GID_DFONTLIST, GID_DDETAIL1, GID_DDETAIL2,
     GID_DDETAIL3, GID_DDETAIL4, GID_DDETAIL5, GID_DADVICE, GID_DDELETE, GID_DREPORT,
     GID_DLFILTER, GID_DLLOAD, GID_DLLIST, GID_DLPREVIEWBOX, GID_DLAA,
@@ -473,10 +473,13 @@ static void Repair_Settings(struct AARepair *r)
         r->what |= AA_REPAIR_ENGINE;
     if (GetGad(GID_CHANGECHARSET, GA_Selected))
         r->what |= AA_REPAIR_CHARSET;
+    if (GetGad(GID_CHANGENAME, GA_Selected))
+        r->what |= AA_REPAIR_NAME;
 }
 
-/* "font file moved, no code page" */
-static void Problems(ULONG what, char *buf, LONG len)
+/* "font file moved, no code page, new name: Ubuntu Bold" */
+static void Problems(const struct AADiagEntry *e, ULONG what, char *buf,
+                     LONG len)
 {
     static const LONG msg[6] =
         { MSG_P_MOVED, MSG_P_CODEPAGE, MSG_P_ENGINE, MSG_P_HEIGHT,
@@ -488,6 +491,13 @@ static void Problems(ULONG what, char *buf, LONG len)
         if (what & (1 << i))
             snprintf(buf + strlen(buf), len - strlen(buf), "%s%s",
                      buf[0] ? ", " : "", GetString(msg[i]));
+    if (what & AA_REPAIR_NAME)
+    {
+        if (buf[0])
+            snprintf(buf + strlen(buf), len - strlen(buf), ", ");
+        snprintf(buf + strlen(buf), len - strlen(buf), GetString(MSG_P_NAME),
+                 e->newname);
+    }
 }
 
 
@@ -514,7 +524,8 @@ static LONG CheckFonts(void)
 
         if (!mcore.need[i])
             continue;
-        Problems(mcore.need[i], problems[i], sizeof(problems[i]));
+        Problems(&mcore.diag[i], mcore.need[i], problems[i],
+                 sizeof(problems[i]));
         n = AllocListBrowserNode(2,
             LBNA_Column, 0, LBNCA_Text, (ULONG)mc_FontLabel(&mcore.diag[i]),
             LBNA_Column, 1, LBNCA_Text, (ULONG)problems[i],
@@ -551,7 +562,10 @@ static void RepairAll(void)
     es.es_StructSize = sizeof(es);
     es.es_Flags = 0;
     es.es_Title = (UBYTE *)GetString(MSG_TITLE);
-    es.es_TextFormat = (UBYTE *)GetString(MSG_REPAIR_ASK);
+    Repair_Settings(&r);
+    es.es_TextFormat = (UBYTE *)GetString((r.what & AA_REPAIR_NAME) ?
+                                          MSG_REPAIR_ASK_NAME :
+                                          MSG_REPAIR_ASK);
     es.es_GadgetFormat = (UBYTE *)GetString(MSG_REPAIR_GADS);
     if (EasyRequestArgs(win, &es, NULL, args) != 1)
         return;
@@ -560,6 +574,8 @@ static void RepairAll(void)
     Busy(TRUE);
     done = mc_RepairAll(&r);
     Busy(FALSE);
+    if (done)
+        mc_TellAAText();        /* renamed fonts, new code pages */
     CheckFonts();
     snprintf(msg, sizeof(msg), GetString(MSG_REPAIRED), (long)done,
              (long)todo);
@@ -742,6 +758,15 @@ static Object *RepairPage(void)
             GA_ID, GID_CHANGECHARSET,
             GA_RelVerify, TRUE,
             GA_Text, (ULONG)GetString(MSG_CHANGE_CHARSET),
+            GA_Selected, FALSE,
+        End,
+        CHILD_WeightedHeight, 0,
+        /* off by default: programs that use a font by name lose it */
+        LAYOUT_AddChild, gads[GID_CHANGENAME] =
+                         (struct Gadget *)CheckBoxObject,
+            GA_ID, GID_CHANGENAME,
+            GA_RelVerify, TRUE,
+            GA_Text, (ULONG)GetString(MSG_CHANGE_NAME),
             GA_Selected, FALSE,
         End,
         CHILD_WeightedHeight, 0,
@@ -1778,6 +1803,7 @@ static void Action(ULONG id)
         case GID_ENGINE:
         case GID_CHANGEENGINE:
         case GID_CHANGECHARSET:
+        case GID_CHANGENAME:
             /* the repair list depends on these */
             if (mcore.numdiag > 0)
                 CheckFonts();

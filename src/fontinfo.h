@@ -42,10 +42,19 @@ struct AAFontInfo
 BOOL aa_GetFontInfo(const char *path, LONG face, struct AAFontInfo *info);
 
 /*
- * The FTManager style file name for a face: family and style, lower
- * case, letters and digits only ("verdanaregular"); at most max-1
- * characters.
+ * The name a face is installed as (FONTS:<name>.font/.otag), as it shows
+ * in Font prefs and font requesters: family and style with their case
+ * and spaces, "Ubuntu Bold"; a regular style is left out ("Ubuntu").
+ * ASCII letters, digits, '-' and single spaces only; at most max-1
+ * characters (too long: the family is shortened, the style kept).
  */
 void aa_FontBaseName(const struct AAFontInfo *info, char *buf, LONG max);
+
+/*
+ * The name AATextManager used before 0.50, as FTManager: family and
+ * style, lower case, letters and digits only ("ubunturegular"); at most
+ * max-1 characters. To find fonts installed so.
+ */
+void aa_FontLegacyName(const struct AAFontInfo *info, char *buf, LONG max);
 
 #endif

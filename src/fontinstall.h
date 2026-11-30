@@ -40,7 +40,8 @@ struct AAInstall
 
     /* out */
     struct AAFontInfo info;
-    char  name[32];         /* "verdanaregular" */
+    char  name[32];         /* "Verdana Bold" (or an older install's
+                               "verdanabold", see aa_FontLegacyName()) */
     char  fontfile[256];    /* as written into the .otag */
     BOOL  replaced;         /* old .font/.otag kept as .bak */
     BOOL  copied;           /* FALSE: the font file was already there */

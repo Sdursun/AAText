@@ -147,7 +147,85 @@ BOOL aa_GetFontInfo(const char *path, LONG facenum, struct AAFontInfo *info)
     return ok;
 }
 
+/* ASCII letters, case ignored */
+static BOOL SameWord(const char *a, const char *b)
+{
+    for (; *a && *b; a++, b++)
+        if ((*a | 0x20) != (*b | 0x20))
+            return FALSE;
+    return !*a && !*b;
+}
+
+/*
+ * src into dst (room for max bytes) with only letters, digits, '-' and
+ * single spaces: no characters that AmigaDOS (':' '/') or its patterns
+ * ('#' '?' '*' '(' ...) or a Shell command line ('"' ';') treat
+ * specially, and only ASCII, as the old FTManager names. Returns the
+ * length.
+ */
+static LONG CleanName(char *dst, const char *src, LONG max, BOOL spaces)
+{
+    LONG n = 0;
+
+    for (; *src && n < max - 1; src++)
+    {
+        char c = *src;
+
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+            (c >= '0' && c <= '9') || c == '-')
+            dst[n++] = c;
+        else if ((c == ' ' || c == '_') && spaces && n > 0 &&
+                 dst[n - 1] != ' ')
+            dst[n++] = ' ';
+    }
+    while (n > 0 && (dst[n - 1] == ' ' || dst[n - 1] == '-'))
+        n--;
+    dst[n] = 0;
+    return n;
+}
+
 void aa_FontBaseName(const struct AAFontInfo *info, char *buf, LONG max)
+{
+    static const char *const plain[] =
+        { "Regular", "Normal", "Book", "Roman", "Plain", "Standard" };
+    char fam[64], sty[64];
+    LONG lf, ls, i;
+
+    lf = CleanName(fam, info->family, sizeof(fam), TRUE);
+    ls = CleanName(sty, info->style, sizeof(sty), TRUE);
+    for (i = 0; i < (LONG)(sizeof(plain) / sizeof(plain[0])); i++)
+        if (SameWord(sty, plain[i]))
+            ls = sty[0] = 0;
+    if (!lf)
+    {
+        /* no family name: the style alone, or nothing */
+        CleanName(buf, sty, max, TRUE);
+        return;
+    }
+    /*
+     * "Family Style" in max - 1 characters. Too long: the family loses
+     * its spaces first, then its end; the style stays whole, so the
+     * faces of one family keep different names.
+     */
+    if (ls && lf + 1 + ls > max - 1)
+        lf = CleanName(fam, info->family, sizeof(fam), FALSE);
+    if (ls && ls > max - 1 - 2)                 /* style alone too long */
+        ls = CleanName(sty, sty, max - 2, TRUE);
+    if (lf + (ls ? 1 + ls : 0) > max - 1)
+        lf = ls ? max - 1 - 1 - ls : max - 1;
+    fam[lf] = 0;
+    while (lf > 0 && (fam[lf - 1] == ' ' || fam[lf - 1] == '-'))
+        fam[--lf] = 0;
+    strcpy(buf, fam);
+    if (ls)
+    {
+        if (lf)
+            strcat(buf, " ");
+        strcat(buf, sty);
+    }
+}
+
+void aa_FontLegacyName(const struct AAFontInfo *info, char *buf, LONG max)
 {
     const char *s[2];
     LONG n = 0, i;

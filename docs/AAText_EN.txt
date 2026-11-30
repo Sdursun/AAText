@@ -214,8 +214,12 @@ before. It needs freetype2.library 2.15 or newer in LIBS:.
 
 Installing copies the font file to the directory set on the Settings
 tab (unless changed FONTS:_ttf/, FONTS:_otf/ or FONTS:_ttc/, by the
-kind of file; missing directories are made) and writes <family><style>.font and
-.otag to FONTS: (e.g. verdanabold.font). The .otag names the file as
+kind of file; missing directories are made) and writes
+"<family> <style>.font" and .otag to FONTS: (e.g. "Verdana Bold.font";
+the regular style is left out: "Verdana.font"), the name Font prefs and
+font requesters show. A font installed before under the old lower case
+name (verdanabold.font, as FTManager and AATextManager before 0.50
+named it) keeps that name. The .otag names the file as
 FONTS:_ttf/... (no volume name, so renaming the boot disk does not
 break it) and holds the code page of the chosen
 character set, so Turkish and other letters work without
@@ -248,6 +252,13 @@ ENV:ftcodepage.
                  page of another set, e.g. ISO-8859-1 fonts whose
                  Turkish letters come out wrong; leave it off for fonts
                  meant for another language (Cyrillic, Greek).
+                 "Give fonts their full names" (off by default) renames
+                 fonts with an old lower case name to the full one,
+                 e.g. ubuntubold -> "Ubuntu Bold" (.font, .otag and
+                 .otag.bak; the font file stays). Fonts whose new name
+                 another font has (e.g. an "Arial" of another engine)
+                 keep theirs. Font prefs and programs that use a
+                 renamed font by its old name need it chosen again.
   Diagnostics    "Scan fonts" checks every .otag file in FONTS: and the
                  font file it names; fonts with problems are listed first.
                  Select a font: the fields under the list show its .otag
@@ -316,12 +327,13 @@ TCP/IP stack and AmiSSL 5 (Aminet util/libs/AmiSSL-5).
 From the Shell:
 
   AATextManager FILES/M,FACE/N,CHARSET/K,ENGINE/K,SIZES/K,TO/K,
-                OVERWRITE/S,REPAIR/S,APPLY/S,LANGUAGE/K
+                OVERWRITE/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K
 
   AATextManager Work:verdana.ttf CHARSET=latin5
   AATextManager Work:cambria.ttc FACE=1 SIZES=10-12,20
   AATextManager REPAIR CHARSET=latin5     (lists only)
   AATextManager REPAIR CHARSET=latin5 APPLY
+  AATextManager REPAIR RENAME APPLY       (also full font names)
 
 CHARSET is one of latin1, latin2, latin3, latin4, latin5,
 latin9, latin10, cp1250, cyrillic, koi8r, amiga-e2 or none; without it the default
@@ -557,6 +569,16 @@ Please include the output of the debug version:
 
 History
 -------
+
+0.50  (not released yet)
+      AATextManager installs fonts under their full names, as Font
+      prefs shows them: "Ubuntu Bold" instead of ubuntubold; its Repair
+      tab can rename fonts installed before ("Give fonts their full
+      names", Shell: REPAIR RENAME). The font previews start with the
+      font's name, drawn in the font.
+      Fix: with real metrics and subpixel on, button labels lost their
+      last letter ("Load lis", "Add fonts.."): TextFit() measured a
+      fraction of a pixel more than TextLength().
 
 0.49  (30.11.2026)
       Colour emoji fonts (Noto Color Emoji, OpenMoji, Twemoji Mozilla)

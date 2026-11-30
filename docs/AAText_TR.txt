@@ -223,7 +223,11 @@ onarır. LIBS:'te freetype2.library 2.15 ya da daha yenisi gerekir.
 
 Kurulum, font dosyasını Ayarlar sekmesindeki dizine (değiştirilmediyse
 dosya türüne göre FONTS:_ttf/, FONTS:_otf/ ya da FONTS:_ttc/; olmayan
-dizin oluşturulur) kopyalar ve FONTS:'a <aile><stil>.font ile .otag yazar (ör. verdanabold.font). .otag dosyayı
+dizin oluşturulur) kopyalar ve FONTS:'a "<aile> <stil>.font" ile .otag
+yazar (ör. "Verdana Bold.font"; normal stil yazılmaz: "Verdana.font");
+Font tercihleri ve font seçiciler bu adı gösterir. Daha önce eski küçük
+harfli adla kurulmuş bir font (verdanabold.font; FTManager ve 0.50'den
+önceki AATextManager böyle adlandırıyordu) adını korur. .otag dosyayı
 FONTS:_ttf/... olarak gösterir (disk adı yok, açılış diskinin adı
 değişse de bozulmaz) ve seçilen karakter setinin kod sayfasını taşır;
 böylece Türkçe ve diğer harfler ENV:ftcodepage olmadan çalışır.
@@ -256,6 +260,14 @@ böylece Türkçe ve diğer harfler ENV:ftcodepage olmadan çalışır.
                  sayfasını taşıyan fontları da listeler, ör. Türkçe
                  harfleri yanlış çıkan ISO-8859-1 fontlar; başka bir dil
                  için (Kiril, Yunan) kurulmuş fontlarda kapalı bırakın.
+                 "Fontlara tam adlarını ver" (varsayılan kapalı) eski
+                 küçük harfli adları tam adla değiştirir, ör.
+                 ubuntubold -> "Ubuntu Bold" (.font, .otag ve
+                 .otag.bak; font dosyası yerinde kalır). Yeni adı başka
+                 bir fontta olanlar (ör. başka motorlu bir "Arial")
+                 adını korur. Adı değişen bir fontu eski adıyla
+                 kullanan Font tercihleri ve programlarda font yeniden
+                 seçilmelidir.
   Tanılama       "Fontları tara", FONTS: içindeki her .otag dosyasını ve
                  gösterdiği font dosyasını denetler; sorunlu fontlar
                  listenin başında yer alır. Bir font seçildiğinde
@@ -325,12 +337,13 @@ hakkında bilgi gitmez). Çalışan bir TCP/IP yığını ve AmiSSL 5 gerekir
 Shell'den:
 
   AATextManager FILES/M,FACE/N,CHARSET/K,ENGINE/K,SIZES/K,TO/K,
-                OVERWRITE/S,REPAIR/S,APPLY/S,LANGUAGE/K
+                OVERWRITE/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K
 
   AATextManager Work:verdana.ttf CHARSET=latin5
   AATextManager Work:cambria.ttc FACE=1 SIZES=10-12,20
   AATextManager REPAIR CHARSET=latin5     (sadece listeler)
   AATextManager REPAIR CHARSET=latin5 APPLY
+  AATextManager REPAIR RENAME APPLY       (tam font adları da)
 
 CHARSET: latin1, latin2, latin3, latin4, latin5, latin9,
 latin10, cp1250, cyrillic, koi8r, amiga-e2 ya da none; verilmezse Ayarlar
@@ -575,6 +588,16 @@ Lütfen debug sürümünün çıktısını ekleyin:
 
 Geçmiş
 ------
+
+0.50  (henüz yayınlanmadı)
+      AATextManager fontları Font tercihlerinde görünecekleri tam
+      adlarıyla kurar: ubuntubold yerine "Ubuntu Bold"; Onar sekmesi
+      önceden kurulanları yeniden adlandırabilir ("Fontlara tam
+      adlarını ver", Shell: REPAIR RENAME). Font önizlemeleri fontun
+      kendisiyle yazılmış adıyla başlar.
+      Düzeltme: gerçek ölçü ve alt piksel açıkken düğme yazılarının son
+      harfi kayboluyordu ("Load lis", "Add fonts.."): TextFit()
+      TextLength()'ten bir pikselin kesri kadar fazla ölçüyordu.
 
 0.49  (30.11.2026)
       Renkli emoji fontlarında (Noto Color Emoji, OpenMoji, Twemoji

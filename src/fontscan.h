@@ -52,6 +52,11 @@ struct AADiagEntry
     UBYTE widecells;                    /* fixed width with OT_SpaceFactor
                                            1.0: cells one em wide
                                            (AATextManager before 0.30) */
+    UBYTE namedone;                     /* newname looked up */
+    char  newname[32];                  /* the name AATextManager installs
+                                           the face as now ("Ubuntu
+                                           Bold"), "" if unknown; for
+                                           AA_REPAIR_NAME */
 };
 
 /*
@@ -77,7 +82,9 @@ enum
     AA_FIX_NOTHING,         /* nothing to repair */
     AA_FIX_READ,            /* the .otag cannot be read or rebuilt */
     AA_FIX_BACKUP,          /* the backup cannot be written */
-    AA_FIX_WRITE            /* the .otag cannot be written; backup kept */
+    AA_FIX_WRITE,           /* the .otag cannot be written; backup kept */
+    AA_FIX_NAME             /* not renamed: the new name is taken, or
+                               renaming failed (nothing renamed) */
 };
 #define AA_FIX_NOTMOVED AA_FIX_NOTHING
 
@@ -89,6 +96,9 @@ enum
 #define AA_REPAIR_WIDTH    16   /* fixed width, cells one em wide: the
                                    font's advance / em as OT_SpaceFactor */
 #define AA_REPAIR_CHARSET  32   /* code page of another set -> charset */
+#define AA_REPAIR_NAME     64   /* old lower case name ("ubuntubold") ->
+                                   the full name ("Ubuntu Bold"): renames
+                                   .otag, .font (and .otag.bak) */
 
 struct AARepair
 {
@@ -101,15 +111,19 @@ struct AARepair
  * Which of r->what apply to e: only fonts that are OK or MOVED; code
  * pages and engine only for the FreeType engines (freetype2, aatext),
  * whose .otag tags are known; the engine only from "freetype2"; the
- * height (OT_Spec4_Metric bounding box -> hhea) only for those too.
+ * height (OT_Spec4_Metric bounding box -> hhea) only for those too. The
+ * name: FreeType engines whose name is not the one AATextManager gives
+ * the face now, if no other font has that name (the font file is read
+ * once, into e->newname).
  */
-ULONG aa_RepairNeeded(const struct AADiagEntry *e, const struct AARepair *r);
+ULONG aa_RepairNeeded(struct AADiagEntry *e, const struct AARepair *r);
 
 /*
  * Repair e's .otag as aa_RepairNeeded() says. The original is first
  * copied to <otag>.bak, unless that exists already (the oldest original
- * is kept); its name is left in backup (AA_FONTFILE_LEN bytes). e is
- * checked again afterwards. Returns AA_FIX_...
+ * is kept); its name is left in backup (AA_FONTFILE_LEN bytes). With
+ * AA_REPAIR_NAME the font is renamed last (e->name and e->otag change).
+ * e is checked again afterwards. Returns AA_FIX_...
  */
 LONG aa_RepairOTag(struct AADiagEntry *e, const struct AARepair *r,
                    char *backup);

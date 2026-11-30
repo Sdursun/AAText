@@ -55,7 +55,7 @@ enum
     GID_FILES, GID_PVAA, GID_PVSP, GID_ADD, GID_REMOVE, GID_SIZES,
     GID_OVERWRITE, GID_INSTALL,
     GID_CHECK, GID_REPAIRLIST, GID_CHANGEENGINE, GID_CHANGECHARSET,
-    GID_REPAIR,
+    GID_CHANGENAME, GID_REPAIR,
     GID_DSCAN, GID_DFONTLIST, GID_DDELETE, GID_DREPORT,
     GID_DLFILTER, GID_DLLOAD, GID_DLLIST, GID_DLAA, GID_DLSP, GID_DLINSTALL,
     GID_TTFPICK, GID_OTFPICK, GID_TTCPICK, GID_DEFCHARSET, GID_SAVESET,
@@ -670,10 +670,13 @@ static void Repair_Settings(struct AARepair *r)
         r->what |= AA_REPAIR_ENGINE;
     if (Get(obj[GID_CHANGECHARSET], MUIA_Selected))
         r->what |= AA_REPAIR_CHARSET;
+    if (Get(obj[GID_CHANGENAME], MUIA_Selected))
+        r->what |= AA_REPAIR_NAME;
 }
 
-/* "font file moved, no code page" */
-static void Problems(ULONG what, char *buf, LONG len)
+/* "font file moved, no code page, new name: Ubuntu Bold" */
+static void Problems(const struct AADiagEntry *e, ULONG what, char *buf,
+                     LONG len)
 {
     static const LONG msg[6] =
         { MSG_P_MOVED, MSG_P_CODEPAGE, MSG_P_ENGINE, MSG_P_HEIGHT,
@@ -685,6 +688,13 @@ static void Problems(ULONG what, char *buf, LONG len)
         if (what & (1 << i))
             snprintf(buf + strlen(buf), len - strlen(buf), "%s%s",
                      buf[0] ? ", " : "", GetString(msg[i]));
+    if (what & AA_REPAIR_NAME)
+    {
+        if (buf[0])
+            snprintf(buf + strlen(buf), len - strlen(buf), ", ");
+        snprintf(buf + strlen(buf), len - strlen(buf), GetString(MSG_P_NAME),
+                 e->newname);
+    }
 }
 
 /* entries: the fonts in mcore.diag */
@@ -727,7 +737,8 @@ static LONG CheckFonts(void)
     {
         if (!mcore.need[i])
             continue;
-        Problems(mcore.need[i], problems[i], sizeof(problems[i]));
+        Problems(&mcore.diag[i], mcore.need[i], problems[i],
+                 sizeof(problems[i]));
         DoMethod(repairlist, MUIM_List_InsertSingle, (ULONG)&mcore.diag[i],
                  MUIV_List_Insert_Bottom);
     }
@@ -757,12 +768,16 @@ static void RepairAll(void)
     if (!(todo = CheckFonts()))
         return;
     args[0] = todo;
-    if (Ask(MSG_TITLE, MSG_REPAIR_ASK, MSG_REPAIR_GADS, args) != 1)
-        return;
     Repair_Settings(&r);
+    if (Ask(MSG_TITLE, (r.what & AA_REPAIR_NAME) ? MSG_REPAIR_ASK_NAME :
+                                                   MSG_REPAIR_ASK,
+            MSG_REPAIR_GADS, args) != 1)
+        return;
     Busy(TRUE);
     done = mc_RepairAll(&r);
     Busy(FALSE);
+    if (done)
+        mc_TellAAText();        /* renamed fonts, new code pages */
     CheckFonts();
     snprintf(msg, sizeof(msg), GetString(MSG_REPAIRED), (long)done,
              (long)todo);
@@ -780,6 +795,8 @@ static Object *RepairPage(void)
         Child, MkCheck(MSG_CHANGE_ENGINE, GID_CHANGEENGINE, TRUE),
         /* off by default: a Cyrillic or Greek font may be meant so */
         Child, MkCheck(MSG_CHANGE_CHARSET, GID_CHANGECHARSET, FALSE),
+        /* off by default: programs that use a font by name lose it */
+        Child, MkCheck(MSG_CHANGE_NAME, GID_CHANGENAME, FALSE),
         Child, MkList(&repairlist, &listview[1], &display, "BAR,", FALSE),
         Child, HGroup,
             Child, MkButton(MSG_CHECK, GID_CHECK),
@@ -1578,6 +1595,8 @@ static BOOL OpenWin(LONG charset)
            GID_CHANGEENGINE);
     Notify(obj[GID_CHANGECHARSET], MUIA_Selected, MUIV_EveryTime,
            GID_CHANGECHARSET);
+    Notify(obj[GID_CHANGENAME], MUIA_Selected, MUIV_EveryTime,
+           GID_CHANGENAME);
     Notify(obj[GID_PVAA], MUIA_Selected, MUIV_EveryTime, GID_PVAA);
     Notify(obj[GID_DLAA], MUIA_Selected, MUIV_EveryTime, GID_DLAA);
     Notify(obj[GID_PVSP], MUIA_Cycle_Active, MUIV_EveryTime, GID_PVSP);
@@ -1663,6 +1682,7 @@ static void Action(ULONG id)
         case GID_ENGINE:
         case GID_CHANGEENGINE:
         case GID_CHANGECHARSET:
+        case GID_CHANGENAME:
             /* the repair list depends on these */
             if (mcore.numdiag > 0)
                 CheckFonts();

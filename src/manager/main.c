@@ -4,7 +4,7 @@
  * Started from Workbench, or from the Shell without FILES or REPAIR,
  * it opens its window (gui.c). Shell use:
  *   AATextManager FILES/M,FACE/N,CHARSET/K,ENGINE/K,SIZES/K,TO/K,
- *                 OVERWRITE/S,REPAIR/S,APPLY/S,LANGUAGE/K
+ *                 OVERWRITE/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K
  *
  * FreeType comes from freetype2.library.
  */
@@ -32,6 +32,7 @@
 #include "settings.h"
 #include "../fontscan.h"
 #include "manager.h"
+#include "../aaclient.h"
 
 #define MAX_FONTS 1024
 
@@ -49,9 +50,10 @@ static const char version[] __attribute__((used)) =
 /* stack the Shell gives the program (V47); main() also makes sure */
 static const char stackcookie[] __attribute__((used)) = "$STACK:65536";
 
-#define TEMPLATE "FILES/M,FACE/N,CHARSET/K,ENGINE/K,SIZES/K,TO/K,OVERWRITE/S,REPAIR/S,APPLY/S,LANGUAGE/K"
+#define TEMPLATE "FILES/M,FACE/N,CHARSET/K,ENGINE/K,SIZES/K,TO/K,OVERWRITE/S,REPAIR/S,APPLY/S,RENAME/S,LANGUAGE/K"
 enum { ARG_FILES, ARG_FACE, ARG_CHARSET, ARG_ENGINE, ARG_SIZES, ARG_TO,
-       ARG_OVERWRITE, ARG_REPAIR, ARG_APPLY, ARG_LANGUAGE, ARG_COUNT };
+       ARG_OVERWRITE, ARG_REPAIR, ARG_APPLY, ARG_RENAME, ARG_LANGUAGE,
+       ARG_COUNT };
 
 static LONG Stricmp_(CONST_STRPTR a, CONST_STRPTR b)
 {
@@ -132,11 +134,12 @@ BOOL mgr_CheckFont(const struct AAInstall *in)
  * REPAIR: check the .otag files in FONTS: and list what would be
  * repaired (moved font file, code page of CHARSET, engine "aatext" of
  * fonts installed before the library became freetype2.library ->
- * ENGINE, default "freetype2"); with APPLY, do it (backups as
- * <otag>.bak). FILES, if given, are the font names to look at.
+ * ENGINE, default "freetype2"; with RENAME also old lower case names ->
+ * "Ubuntu Bold"); with APPLY, do it (backups as <otag>.bak). FILES, if
+ * given, are the font names to look at.
  */
 static LONG Repair(STRPTR *names, LONG charset, const char *engine,
-                   BOOL apply)
+                   BOOL apply, BOOL rename)
 {
     struct AADiagEntry *e;
     struct AARepair r;
@@ -149,6 +152,8 @@ static LONG Repair(STRPTR *names, LONG charset, const char *engine,
     r.what |= AA_REPAIR_ENGINE;
     if (charset >= 0)
         r.what |= AA_REPAIR_CODEPAGE;
+    if (rename)
+        r.what |= AA_REPAIR_NAME;
 
     if (!(e = AllocVec(sizeof(*e) * MAX_FONTS, MEMF_ANY | MEMF_CLEAR)))
         return RETURN_FAIL;
@@ -186,15 +191,19 @@ static LONG Repair(STRPTR *names, LONG charset, const char *engine,
                (LONG)((what & AA_REPAIR_ENGINE) ?
                       " engine aatext -> " : ""));
         if (what & AA_REPAIR_ENGINE)
-            Printf("%s\n", (LONG)r.engine);
-        else
-            Printf("\n");
+            Printf("%s;", (LONG)r.engine);
+        if (what & AA_REPAIR_NAME)
+            Printf(" new name \"%s\"", (LONG)e[i].newname);
+        Printf("\n");
         if (!apply)
             continue;
         switch (aa_RepairOTag(&e[i], &r, backup))
         {
         case AA_FIX_OK:
-            Printf("  repaired (original: %s)\n", (LONG)backup);
+            if (backup[0])
+                Printf("  repaired (original: %s)\n", (LONG)backup);
+            else
+                Printf("  renamed\n");      /* the name only, no backup */
             done++;
             break;
         case AA_FIX_BACKUP:
@@ -204,6 +213,11 @@ static LONG Repair(STRPTR *names, LONG charset, const char *engine,
         case AA_FIX_WRITE:
             Printf("  cannot write the .otag; original in %s\n",
                    (LONG)backup);
+            rc = RETURN_ERROR;
+            break;
+        case AA_FIX_NAME:
+            Printf("  not renamed: \"%s\" is taken or cannot be renamed\n",
+                   (LONG)e[i].newname);
             rc = RETURN_ERROR;
             break;
         default:
@@ -219,6 +233,14 @@ static LONG Repair(STRPTR *names, LONG charset, const char *engine,
                ".otag.bak).\n", todo);
     else
         Printf("%ld of %ld fonts repaired.\n", done, todo);
+    if (done)
+    {
+        /* a running AAText finds renamed fonts and new code pages */
+        struct AAMessage *m = aa_SendCommand(AACMD_RELOAD, NULL, NULL, 100);
+
+        if (m != AACLIENT_NOTRUNNING && m != AACLIENT_TIMEOUT)
+            aa_FreeReply(m);
+    }
     FreeVec(e);
     return rc;
 }
@@ -366,7 +388,8 @@ static int Main(int argc, char **argv)
 
     if (rc == RETURN_OK && args[ARG_REPAIR])
         rc = Repair((STRPTR *)args[ARG_FILES], args[ARG_CHARSET] ? cs : -1,
-                    (const char *)args[ARG_ENGINE], args[ARG_APPLY] != 0);
+                    (const char *)args[ARG_ENGINE], args[ARG_APPLY] != 0,
+                    args[ARG_RENAME] != 0);
     else
     for (files = (STRPTR *)args[ARG_FILES]; rc == RETURN_OK && *files; files++)
     {

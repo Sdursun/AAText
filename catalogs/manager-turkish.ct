@@ -312,3 +312,9 @@ MSG_CHARSET_AMIGAE2
 Amiga-E2 (Çekçe, Slovakça)
 MSG_EMOJIFONT
 %s renkli bir emoji fontu: kurulmadı (Amiga fontu olarak kullanılamaz).
+MSG_P_NAME
+yeni ad: %s
+MSG_CHANGE_NAME
+Fontlara tam adlarını ver (ubuntubold -> Ubuntu Bold)
+MSG_REPAIR_ASK_NAME
+%ld font onarılsın mı?\n\nAsıl .otag dosyaları .otag.bak olarak saklanır.\nAdı değişen fontlar, Font tercihlerinde ya da onları eski\nadıyla kullanan programlarda yeniden seçilmelidir.
