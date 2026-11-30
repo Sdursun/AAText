@@ -299,7 +299,7 @@ static BOOL KnownCodePage(const UWORD *page)
     static UWORD known[256];
     LONG i;
 
-    for (i = 0; i < AA_NUM_CHARSETS; i++)
+    for (i = 0; i < aa_NumCharsets; i++)
     {
         aa_CharsetPage(i, known);
         if (!memcmp(known, page, sizeof(known)))

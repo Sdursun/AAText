@@ -134,7 +134,7 @@ static void WhichCharset(struct AADiagEntry *e, const UWORD *page)
     LONG cs, c, best = 129;
 
     e->charset = AA_CS_OWN;
-    for (cs = 0; cs < AA_NUM_CHARSETS; cs++)
+    for (cs = 0; cs < aa_NumCharsets; cs++)
     {
         LONG diff = 0;
 
@@ -315,6 +315,7 @@ LONG aa_ScanFonts(struct AADiagEntry *out, LONG max)
         FreeVec(buf);
         return -1;
     }
+    aa_LoadCharsetFiles();          /* code pages of LIBS:Charsets too */
 
     /* every directory of a multi-directory assign */
     while ((dp = GetDeviceProc((CONST_STRPTR)"FONTS:", dp)))
@@ -461,11 +462,11 @@ ULONG aa_RepairNeeded(struct AADiagEntry *e, const struct AARepair *r)
     if ((r->what & AA_REPAIR_PATH) && e->status == AA_DIAG_MOVED)
         what |= AA_REPAIR_PATH;
     if ((r->what & AA_REPAIR_CODEPAGE) && !e->codepage &&
-        r->charset >= 0 && r->charset < AA_NUM_CHARSETS &&
+        r->charset >= 0 && r->charset < aa_NumCharsets &&
         FreeTypeEngine(e->engine))
         what |= AA_REPAIR_CODEPAGE;
     if ((r->what & AA_REPAIR_CHARSET) && e->codepage &&
-        r->charset >= 0 && r->charset < AA_NUM_CHARSETS &&
+        r->charset >= 0 && r->charset < aa_NumCharsets &&
         e->charset != r->charset && FreeTypeEngine(e->engine))
         what |= AA_REPAIR_CHARSET;
     /* fonts installed before the library was renamed freetype2.library */

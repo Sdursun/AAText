@@ -184,13 +184,10 @@ static void ParseLine(struct AAPrefs *prefs, char *line, LONG lineno)
     }
     if (StrIEq(tok[0], "charset"))
     {
-        LONG i = AA_NUM_CHARSETS;
+        /* a built-in set, or one of LIBS:Charsets (codesets.library) */
+        LONG i = n == 2 ? aa_FindCharset(tok[1]) : -1;
 
-        if (n == 2)
-            for (i = 0; i < AA_NUM_CHARSETS; i++)
-                if (StrIEq(tok[1], aa_CharsetNames[i]))
-                    break;
-        if (i < AA_NUM_CHARSETS)
+        if (i >= 0)
             prefs->charset = i;
         else
             PrefsError(lineno, "unknown charset");

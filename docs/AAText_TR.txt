@@ -369,7 +369,8 @@ Shell'den:
   AATextManager REPAIR RENAME APPLY       (tam font adları da)
 
 CHARSET: latin1, latin2, latin3, latin4, latin5, latin9,
-latin10, cp1250, cyrillic, koi8r, amiga-e2 ya da none; verilmezse Ayarlar
+latin10, cp1250, cyrillic, koi8r, amiga-e2, LIBS:Charsets'teki bir setin adı
+(ör. windows-1253) ya da none; verilmezse Ayarlar
 sekmesindeki varsayılan kullanılır. Font dosyaları Ayarlar sekmesindeki
 dizinlere gider; TO=<dizin> verilirse bunun yerine <dizin>'e kurulur
 (font dosyaları <dizin>_ttf/ altına). ENGINE, .otag'a yazılan
@@ -526,7 +527,12 @@ olmayan otomatik bulunan fontlar için karakter setini seçer (İpuçları
 bölümüne bakın): latin1 (ISO-8859-1, varsayılan), latin2, latin3,
 latin4, latin5 (ISO-8859-9, Türkçe), latin9 (ISO-8859-15), latin10
 (ISO-8859-16), cp1250 (Windows-1250), cyrillic (ISO-8859-5), koi8r ya da amiga-e2
-(Çekçe, Slovakça).
+(Çekçe, Slovakça), ya da LIBS:Charsets veya LOCALE:Charsets'teki 8 bitlik
+herhangi bir set, oradaki adıyla: codesets.library tablolarını bu
+dizinde tutar (windows-1251'den windows-1258'e, ISO-8859-7, ISO-8859-10,
+IBM866, Amiga-1251 ...), ör. Yunanca için "charset windows-1253".
+AATextPrefs ve AATextManager bunları yerleşik setlerden sonra listeler.
+İbranice ve Arapça harfler tek tek, soldan sağa ve birleşmeden çizilir.
 
 Dosyadaki bir hata, AAText Shell'den başlatıldığında satır numarasıyla
 bildirilir.
@@ -611,6 +617,14 @@ Lütfen debug sürümünün çıktısını ekleyin:
 
 Geçmiş
 ------
+
+0.52  (henüz yayınlanmadı)
+      LIBS:Charsets ve LOCALE:Charsets'teki karakter setleri
+      (codesets.library'nin tabloları): "charset windows-1253" vb., ve
+      AATextPrefs ile AATextManager'ın listelerinde.
+      Düzeltme: Install-AAText kütüphane sürümlerini karşılaştırırken
+      çöküyordu (Software Failure 80000004): yardımcısı CompareVersion,
+      Installer'ın 4 KB'lık yığınını taşırıyordu (0.49-0.51).
 
 0.51  (30.11.2026)
       harfbuzz.library 15.1.0.3 AAText'le birlikte gelir (Libs/; kurulum

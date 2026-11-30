@@ -68,11 +68,9 @@ static void ParseLine(struct MgrSettings *s, char *line)
     if (Stricmp((CONST_STRPTR)key, (CONST_STRPTR)"mscatalog") == 0 &&
         n < MGR_DIR_LEN)
         strcpy(s->mscatalog, val);
-    if (Stricmp((CONST_STRPTR)key, (CONST_STRPTR)"charset") == 0)
-        for (i = 0; i < AA_NUM_CHARSETS; i++)
-            if (Stricmp((CONST_STRPTR)val,
-                        (CONST_STRPTR)aa_CharsetNames[i]) == 0)
-                s->charset = i;
+    if (Stricmp((CONST_STRPTR)key, (CONST_STRPTR)"charset") == 0 &&
+        (i = aa_FindCharset(val)) >= 0)
+        s->charset = i;
 }
 
 static BOOL LoadFrom(struct MgrSettings *s, const char *path)
@@ -127,7 +125,7 @@ static BOOL SaveTo(const struct MgrSettings *s, const char *path)
         FPrintf(fh, (CONST_STRPTR)"mscatalog %s\n", (ULONG)s->mscatalog) < 0)
         ok = FALSE;
     if (FPrintf(fh, (CONST_STRPTR)"charset %s\n",
-                (ULONG)aa_CharsetNames[s->charset < AA_NUM_CHARSETS ?
+                (ULONG)aa_CharsetNames[s->charset < aa_NumCharsets ?
                                        s->charset : 0]) < 0)
         ok = FALSE;
     if (!Close(fh))

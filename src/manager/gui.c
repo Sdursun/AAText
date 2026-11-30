@@ -107,13 +107,23 @@ static char statustext[200];
 static char sizestext[80] = "8-16,18,20,24";
 
 
-static const LONG charset_msg[AA_NUM_CHARSETS] =
+static const LONG charset_msg[AA_BUILTIN_CHARSETS] =
 {
     MSG_CHARSET_LATIN1, MSG_CHARSET_LATIN2, MSG_CHARSET_LATIN3,
     MSG_CHARSET_LATIN4, MSG_CHARSET_LATIN5, MSG_CHARSET_LATIN9,
     MSG_CHARSET_LATIN10, MSG_CHARSET_CP1250, MSG_CHARSET_CYRILLIC,
     MSG_CHARSET_KOI8R, MSG_CHARSET_AMIGAE2
 };
+
+/* a set's name in the lists: from the catalog, or as LIBS:Charsets has
+   it ("windows-1253 (Greek)") */
+static const char *CharsetLabel(LONG i)
+{
+    if (i < 0 || i >= aa_NumCharsets)
+        i = 0;
+    return i < AA_BUILTIN_CHARSETS ? GetString(charset_msg[i])
+                                   : aa_CharsetLabels[i];
+}
 
 static struct ColumnInfo filecols[] =
 {
@@ -875,10 +885,10 @@ static void DiagDetail(void)
 
         if (e->charset >= 0)
             snprintf(detail5, sizeof(detail5), GetString(MSG_DIAG_CS_OTAG),
-                     GetString(charset_msg[e->charset]));
+                     CharsetLabel(e->charset));
         else if (e->charset == AA_CS_OWN)
             snprintf(detail5, sizeof(detail5), GetString(MSG_DIAG_CS_OWN),
-                     GetString(charset_msg[e->nearcharset]),
+                     CharsetLabel(e->nearcharset),
                      (long)e->neardiff);
         else if (e->charset == AA_CS_NONE)
         {
@@ -887,8 +897,7 @@ static void DiagDetail(void)
 
             aa_ReadPrefs(&p, NULL, FALSE);
             snprintf(detail5, sizeof(detail5), GetString(MSG_DIAG_CS_NONE),
-                     GetString(charset_msg[p.charset < AA_NUM_CHARSETS ?
-                                           p.charset : 0]));
+                     CharsetLabel(p.charset));
         }
 
         arg = e->status == AA_DIAG_OTHER ? e->engine : "";
@@ -1769,10 +1778,11 @@ static BOOL OpenWin(struct Screen *scr, LONG charset)
     AddTab(&tablist, MSG_TAB_DIAG, 2);
     AddTab(&tablist, MSG_TAB_DOWNLOAD, 3);
     AddTab(&tablist, MSG_TAB_SETTINGS, 4);
-    for (i = 0; i < AA_NUM_CHARSETS; i++)
+    aa_LoadCharsetFiles();          /* LIBS:Charsets too */
+    for (i = 0; i < aa_NumCharsets; i++)
     {
-        AddChoice(&charsetlist, GetString(charset_msg[i]));
-        AddChoice(&defcharsetlist, GetString(charset_msg[i]));
+        AddChoice(&charsetlist, CharsetLabel(i));
+        AddChoice(&defcharsetlist, CharsetLabel(i));
     }
     for (i = 0; i < 3; i++)
     {

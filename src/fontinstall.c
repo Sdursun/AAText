@@ -158,7 +158,7 @@ BOOL aa_BuildOTag(const struct AAInstall *in, struct AAOTagFile *f)
                     FSF_UNDERLINED | FSF_BOLD | (fi->italic ? FSF_ITALIC : 0)) &&
          aa_OTagSet(f, OT_SpecCount, in->charset >= 0 ? 5 : 4) &&
          aa_OTagSetString(f, OT_Spec1_FontFile, in->fontfile);
-    if (ok && in->charset >= 0 && in->charset < AA_NUM_CHARSETS)
+    if (ok && in->charset >= 0 && in->charset < aa_NumCharsets)
     {
         aa_CharsetPage(in->charset, page);
         ok = aa_OTagSetData(f, OT_Spec2_CodePage, page, sizeof(page));

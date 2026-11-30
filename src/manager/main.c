@@ -69,10 +69,8 @@ static LONG Charset(const char *name)
 
     if (Stricmp_((CONST_STRPTR)name, (CONST_STRPTR)"none") == 0)
         return -1;
-    for (i = 0; i < AA_NUM_CHARSETS; i++)
-        if (Stricmp_((CONST_STRPTR)name, (CONST_STRPTR)aa_CharsetNames[i]) == 0)
-            return i;
-    return -2;
+    /* built in, or from LIBS:Charsets (codesets.library) */
+    return (i = aa_FindCharset(name)) >= 0 ? i : -2;
 }
 
 /* "8-16,18,20,24" -> sizes; FALSE if malformed */

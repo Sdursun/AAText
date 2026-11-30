@@ -42,7 +42,7 @@ BOOL mc_Init(void)
     /* the character set saved on the Settings tab, else ISO-8859-1 */
     mgr_LoadSettings(&mcore.settings);
     if (mcore.settings.charset < 0 ||
-        mcore.settings.charset >= AA_NUM_CHARSETS)
+        mcore.settings.charset >= aa_NumCharsets)
         mcore.settings.charset = AA_CHARSET_LATIN1;
     return mcore.files && mcore.diag && mcore.need && mcore.cat &&
            mcore.shown;

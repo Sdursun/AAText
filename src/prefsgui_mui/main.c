@@ -83,13 +83,23 @@ static const UBYTE hint_order[4] =
 };
 
 /* Labels of the character set cycle, in AA_CHARSET_* order */
-static const LONG charset_msg[AA_NUM_CHARSETS] =
+static const LONG charset_msg[AA_BUILTIN_CHARSETS] =
 {
     MSG_CHARSET_LATIN1, MSG_CHARSET_LATIN2, MSG_CHARSET_LATIN3,
     MSG_CHARSET_LATIN4, MSG_CHARSET_LATIN5, MSG_CHARSET_LATIN9,
     MSG_CHARSET_LATIN10, MSG_CHARSET_CP1250, MSG_CHARSET_CYRILLIC,
     MSG_CHARSET_KOI8R, MSG_CHARSET_AMIGAE2
 };
+
+/* a set's name in the list: from the catalog, or as LIBS:Charsets has
+   it ("windows-1253 (Greek)") */
+static const char *CharsetLabel(LONG i)
+{
+    if (i < 0 || i >= aa_NumCharsets)
+        i = 0;
+    return i < AA_BUILTIN_CHARSETS ? GetString(charset_msg[i])
+                                   : aa_CharsetLabels[i];
+}
 
 static Object *app, *win, *obj[GID_COUNT];
 static Object *preview, *fontinfotext, *status, *cacheused,
@@ -463,7 +473,7 @@ static void ReadGadgets(void)
     v = Get(obj[GID_FONTMEM], MUIA_String_Integer);
     pc.cur.fontmemkb = v && v < 1024 ? 1024 : v > 262144 ? 262144 : v;
     v = Get(obj[GID_CHARSET], MUIA_Cycle_Active);
-    pc.cur.charset = v < AA_NUM_CHARSETS ? v : AA_CHARSET_LATIN1;
+    pc.cur.charset = v < (ULONG)aa_NumCharsets ? v : AA_CHARSET_LATIN1;
 }
 
 /* "In use: 5 KB, 52 characters" from AAText's STATUS */
@@ -628,7 +638,7 @@ static BOOL WriteCodePage(BOOL archive)
 
     if (pc_CodePageForeign())
     {
-        ULONG arg = (ULONG)GetString(charset_msg[pc.cur.charset]);
+        ULONG arg = (ULONG)CharsetLabel(pc.cur.charset);
 
         if (Ask(MSG_WINDOW_TITLE, MSG_FTCODEPAGE_ASK, MSG_REPLACE_KEEP,
                 &arg) != 1)
@@ -964,7 +974,7 @@ static LONG HintIndex(UBYTE hinting)
 }
 
 static const char *tabs[5], *subpix[4], *lcdf[4], *dread[4], *hints[5],
-                  *charsets[AA_NUM_CHARSETS + 1];
+                  *charsets[AA_MAX_CHARSETS + 1];
 
 static Object *AppearancePage(void)
 {
@@ -1189,8 +1199,9 @@ static BOOL OpenWin(const char *pubname)
     hints[1] = GetString(MSG_HINT_LIGHT);
     hints[2] = GetString(MSG_HINT_NONE);
     hints[3] = GetString(MSG_HINT_FULL);
-    for (i = 0; i < AA_NUM_CHARSETS; i++)
-        charsets[i] = GetString(charset_msg[i]);
+    aa_LoadCharsetFiles();          /* LIBS:Charsets too */
+    for (i = 0; i < aa_NumCharsets; i++)
+        charsets[i] = CharsetLabel(i);
 
     app = ApplicationObject,
         MUIA_Application_Title, (ULONG)"AATextPrefs",

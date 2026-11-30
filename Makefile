@@ -53,7 +53,7 @@ FT_LINK  = $(FT_LIB)
 endif
 
 SRCS_C := src/main.c src/patch.c src/render.c src/metrics.c src/prefs.c \
-          src/glyphs.c src/otag.c src/aaclient.c src/debug.c src/charsets.c src/fontfile.c \
+          src/glyphs.c src/otag.c src/aaclient.c src/debug.c src/charsets.c src/charsetfile.c src/fontfile.c \
           src/startup.c src/directread.c
 SRCS_S := src/stub.s src/cgx.s
 OBJS   := $(patsubst src/%.c,$(BUILDDIR)/%.o,$(SRCS_C)) \
@@ -116,7 +116,7 @@ clean:
 
 # Host-side smoke test (run under vamos, see test.ps1)
 TEST_OBJS := $(BUILDDIR)/prefs.o $(BUILDDIR)/glyphs.o $(BUILDDIR)/metrics.o \
-             $(BUILDDIR)/otag.o $(BUILDDIR)/debug.o $(BUILDDIR)/charsets.o $(BUILDDIR)/fontfile.o $(BUILDDIR)/fontscan.o \
+             $(BUILDDIR)/otag.o $(BUILDDIR)/debug.o $(BUILDDIR)/charsets.o $(BUILDDIR)/charsetfile.o $(BUILDDIR)/fontfile.o $(BUILDDIR)/fontscan.o \
              $(BUILDDIR)/otagfile.o $(BUILDDIR)/fontinfo.o $(BUILDDIR)/fontinstall.o \
              $(BUILDDIR)/startup.o $(BUILDDIR)/stub.o $(BUILDDIR)/prefswrite.o
 
@@ -260,7 +260,7 @@ dist:
 GUI_TARGET := $(BUILDDIR)/AATextPrefs
 GUI_SRCS   := src/prefsgui/main.c src/prefsgui/core.c src/prefsgui/strings.c \
               src/prefs.c \
-              src/prefswrite.c src/aaclient.c src/charsets.c \
+              src/prefswrite.c src/aaclient.c src/charsets.c src/charsetfile.c \
               src/manager/preview.c src/guihelp.c
 GUI_OBJS   := $(patsubst src/%.c,$(BUILDDIR)/gui/%.o,$(GUI_SRCS)) \
               $(BUILDDIR)/gui/cgx.o
@@ -280,7 +280,7 @@ $(BUILDDIR)/gui/%.o: src/%.c src/*.h src/prefsgui/*.h
 	$(CC) $(CFLAGS) -Wno-pointer-sign -c -o $@ $<
 
 # the mapping preview: AATextManager's, FreeType from freetype2.library 2.x
-$(BUILDDIR)/gui/manager/preview.o: src/manager/preview.c src/manager/preview.h
+$(BUILDDIR)/gui/manager/preview.o: src/manager/preview.c src/manager/preview.h src/charsets.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -DAA_USE_AATEXTLIB -Iinclude/freetype2lib -Wno-pointer-sign -c -o $@ $<
 
@@ -292,7 +292,7 @@ $(BUILDDIR)/gui/cgx.o: src/cgx.s
 GUIMUI_TARGET := $(BUILDDIR)/AATextPrefs_MUI
 GUIMUI_SRCS   := src/prefsgui_mui/main.c src/prefsgui/core.c \
                  src/prefsgui/strings.c src/prefs.c src/prefswrite.c \
-                 src/aaclient.c src/charsets.c src/mui/muistubs.c src/guihelp.c
+                 src/aaclient.c src/charsets.c src/charsetfile.c src/mui/muistubs.c src/guihelp.c
 GUIMUI_OBJS   := $(patsubst src/%.c,$(BUILDDIR)/guimui/%.o,$(GUIMUI_SRCS)) \
                  $(BUILDDIR)/gui/manager/preview.o $(BUILDDIR)/gui/cgx.o
 
@@ -334,7 +334,7 @@ $(ICON): icons/AATextPrefs.png icons/AATextPrefs_sel.png tools/mkicon.py
 # Font installer; FreeType from freetype2.library 2.x
 MGR_TARGET := $(BUILDDIR)/AATextManager
 MGR_SRCS   := src/manager/main.c src/manager/gui.c src/manager/core.c src/manager/settings.c src/manager/preview.c src/manager/update.c src/manager/strings.c src/prefs.c src/debug.c src/fontinstall.c src/fontinfo.c \
-              src/otagfile.c src/otag.c src/charsets.c src/fontscan.c src/fontfile.c \
+              src/otagfile.c src/otag.c src/charsets.c src/charsetfile.c src/fontscan.c src/fontfile.c \
               src/aaclient.c src/guihelp.c
 MGR_OBJS   := $(patsubst src/%.c,$(BUILDDIR)/mgr/%.o,$(MGR_SRCS)) $(BUILDDIR)/mgr/cgx.o
 # the Download tab's web fonts come in .zip and .tar.gz archives: zlib's

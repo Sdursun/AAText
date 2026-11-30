@@ -412,7 +412,7 @@ static void ReadGadgets(void)
     if (GetAttr(INTEGER_Number, (Object *)gads[GID_FONTMEM], &v))
         pc.cur.fontmemkb = v && v < 1024 ? 1024 : v;
     if (GetAttr(CHOOSER_Selected, (Object *)gads[GID_CHARSET], &v))
-        pc.cur.charset = v < AA_NUM_CHARSETS ? v : AA_CHARSET_LATIN1;
+        pc.cur.charset = v < (ULONG)aa_NumCharsets ? v : AA_CHARSET_LATIN1;
 }
 
 /* "In use: 5 KB, 52 characters" from AAText's STATUS */
@@ -571,13 +571,23 @@ static void FillRunning(void)
 /* ------------------------------------------------------------------ */
 
 /* Labels of the character set chooser, in AA_CHARSET_* order */
-static const LONG charset_msg[AA_NUM_CHARSETS] =
+static const LONG charset_msg[AA_BUILTIN_CHARSETS] =
 {
     MSG_CHARSET_LATIN1, MSG_CHARSET_LATIN2, MSG_CHARSET_LATIN3,
     MSG_CHARSET_LATIN4, MSG_CHARSET_LATIN5, MSG_CHARSET_LATIN9,
     MSG_CHARSET_LATIN10, MSG_CHARSET_CP1250, MSG_CHARSET_CYRILLIC,
     MSG_CHARSET_KOI8R, MSG_CHARSET_AMIGAE2
 };
+
+/* a set's name in the list: from the catalog, or as LIBS:Charsets has
+   it ("windows-1253 (Greek)") */
+static const char *CharsetLabel(LONG i)
+{
+    if (i < 0 || i >= aa_NumCharsets)
+        i = 0;
+    return i < AA_BUILTIN_CHARSETS ? GetString(charset_msg[i])
+                                   : aa_CharsetLabels[i];
+}
 
 
 
@@ -594,7 +604,7 @@ static BOOL WriteCodePage(BOOL archive)
     if (pc_CodePageForeign())
     {
         struct EasyStruct es;
-        ULONG arg = (ULONG)GetString(charset_msg[pc.cur.charset]);
+        ULONG arg = (ULONG)CharsetLabel(pc.cur.charset);
 
         es.es_StructSize = sizeof(es);
         es.es_Flags = 0;
@@ -1387,8 +1397,14 @@ static BOOL OpenWin(struct Screen *scr)
     AddChoice(&hintlist, MSG_HINT_LIGHT);
     AddChoice(&hintlist, MSG_HINT_NONE);
     AddChoice(&hintlist, MSG_HINT_FULL);
-    for (i = 0; i < AA_NUM_CHARSETS; i++)
-        AddChoice(&charsetlist, charset_msg[i]);
+    aa_LoadCharsetFiles();          /* LIBS:Charsets too */
+    for (i = 0; i < aa_NumCharsets; i++)
+    {
+        struct Node *n = AllocChooserNode(CNA_Text, (ULONG)CharsetLabel(i),
+                                          TAG_DONE);
+        if (n)
+            AddTail(&charsetlist, n);
+    }
     ShowBlacklist();
     FillRunning();
 
