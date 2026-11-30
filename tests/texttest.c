@@ -10,7 +10,8 @@
  * pen 1 on pen 2 (the background cell is filled). The window closes after the
  * given number of seconds (default 10), with its close gadget or Ctrl-C. "text"
  * replaces the first line ("-": the default text; "-e2": all three lines
- * in Amiga-E2, Czech and Slovak, for "charset amiga-e2"). "pubscreen" opens the
+ * in Amiga-E2, Czech and Slovak, for "charset amiga-e2"; "-gr": Greek in
+ * Windows-1253, for "charset windows-1253"). "pubscreen" opens the
  * window on that public screen instead of the Workbench, e.g. AATEST
  * from tests/pubscreen.c for palette (AGA) screens. After each line,
  * cp_x is checked against TextLength() and marked with a short line
@@ -37,6 +38,15 @@ static const char *const lines[] =
     "The quick brown fox jumps over the lazy dog",
     "Pijamal\xFD hasta ya\xF0\xFDz \xFE" "of\xF6re \xE7" "abucak g\xFCvendi.",
     "\xC7\xD0\xDD\xD6\xDE\xDC \xE7\xF0\xFD\xF6\xFE\xFC 0123456789 (illustrate) WAVE mmm",
+};
+
+/* Windows-1253 (Greek), for "charset windows-1253" from LIBS:Charsets:
+   text "-gr" */
+static const char *const lines_gr[] =
+{
+    "\xCA\xE1\xEB\xE7\xEC\xDD\xF1\xE1 \xEA\xFC\xF3\xEC\xE5, \xE5\xEB\xEB\xE7\xED\xE9\xEA\xDC \xE3\xF1\xDC\xEC\xEC\xE1\xF4\xE1",
+    "\xC1\xC2\xC3\xC4\xC5\xC6\xC7\xC8\xC9\xCA\xCB\xCC\xCD\xCE\xCF\xD0\xD1\xD3\xD4\xD5\xD6\xD7\xD8\xD9 \xA2\xB8\xB9\xBA\xBC\xBE\xBF",
+    "\xE1\xE2\xE3\xE4\xE5\xE6\xE7\xE8\xE9\xEA\xEB\xEC\xED\xEE\xEF\xF0\xF1\xF2\xF3\xF4\xF5\xF6\xF7\xF8\xF9 \xDC\xDD\xDE\xDF\xFC\xFD\xFE \xFA\xFB",
 };
 
 /* Amiga-E2 (Czech and Slovak), for "charset amiga-e2": text "-e2" */
@@ -117,7 +127,8 @@ int main(int argc, char **argv)
     for (i = 0; i < 3; i++)
     {
         BOOL e2 = argc > 5 && !strcmp(argv[5], "-e2");
-        const char *s = e2 ? lines_e2[i] :
+        BOOL gr = argc > 5 && !strcmp(argv[5], "-gr");
+        const char *s = e2 ? lines_e2[i] : gr ? lines_gr[i] :
                         (i == 0 && argc > 5 && strcmp(argv[5], "-")) ?
                         argv[5] : lines[i];
         LONG x0 = win->BorderLeft + 8, tl;
