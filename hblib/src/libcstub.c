@@ -19,6 +19,16 @@
 
 long __sF[64];              /* stdin, stdout, stderr: never used */
 
+/*
+ * errno: libnix defines it as (*__errno), a pointer. Since the toolchain
+ * of 2026-11-18 libnix keeps __errno in the same object as __sF, so a
+ * libm function that sets errno (hypotf) pulled that object in and its
+ * __sF clashed with the one above. HarfBuzz never reads errno; one
+ * shared variable is enough.
+ */
+static int errno_data;
+int *__errno = &errno_data;
+
 int vfprintf(void *stream, const char *format, va_list args)
 {
     (void)stream;
