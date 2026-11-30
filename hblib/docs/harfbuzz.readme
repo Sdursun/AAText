@@ -2,7 +2,7 @@ Short:        HarfBuzz 15.1.0 text shaping library
 Author:       Serkan Dursun
 Uploader:     Serkan Dursun <blasterreal@gmail.com>
 Type:         util/libs
-Version:      15.1
+Version:      15.1.0.1
 Replaces:     util/libs/harfbuzz.lha
 Architecture: m68k-amigaos >= 3.1.0
 Distribution: Aminet
@@ -39,6 +39,8 @@ Developer/include make each call a jump through the library vector.
   fonts of HarfBuzz's fuzzing set: no crash, no leak.
 - Speed (WinUAE, 68060 JIT, 16 px): about 2400 lines of 78 characters
   per second with Source Sans 3, 7500 with DejaVu Sans.
+- New in 15.1.0.1: built with a newer compiler (5-20% faster shaping on
+  PiStorm, same output); version strings are now 15.1.0.<build>.
 
 Installation
   Copy Libs/harfbuzz.library LIBS:

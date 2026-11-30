@@ -10,6 +10,10 @@
 # Build in the amiga-gcc container, from the repository root:
 #   .\build.ps1 -C hblib
 # HarfBuzz source: sh tools/fetch-harfbuzz.sh
+#
+# Version: 15.1.0.<build>. Every link of the library takes the next build
+# number from the file buildnumber; make dist takes one number for all of
+# its builds. BUILDNO=<n> builds with n and leaves buildnumber alone.
 
 HB_VER   := 15.1.0
 HB_DIR   ?= ../third_party/harfbuzz-$(HB_VER)
@@ -17,6 +21,9 @@ DEBUG    ?= 0
 CPU      ?= 68020
 BUILDDIR := build/$(CPU)$(if $(filter 1,$(DEBUG)),-debug,)
 PYTHON   ?= python3
+
+BUILDNO_FILE := buildnumber
+LIB_DATE     := $(shell date +%d.%m.%Y)
 
 PREFIX := /opt/amiga/bin/m68k-amigaos-
 CC     := $(PREFIX)gcc
@@ -64,9 +71,17 @@ $(BUILDDIR):
 headers $(GEN) $(GEN_HDRS) &: src/harfbuzz.funcs tools/hbfuncs.py
 	mkdir -p build && $(PYTHON) tools/hbfuncs.py src/harfbuzz.funcs src/gen include > build/lvo.txt
 
-$(TARGET): $(LIB_OBJS)
+# the version string (src/libid.c) is compiled at every link, with the
+# build number and today's date
+$(TARGET): $(LIB_OBJS) src/libid.c src/lib.h
+	@n=$(if $(BUILDNO),$(BUILDNO),$$(( $$(cat $(BUILDNO_FILE)) + 1 ))); \
+	$(if $(BUILDNO),,echo $$n > $(BUILDNO_FILE);) \
+	echo "harfbuzz.library 15.1.0.$$n ($(LIB_DATE))"; \
+	$(CC) $(LIBFLAGS) -DLIB_BUILD=$$n -DLIB_DATE='"$(LIB_DATE)"' \
+		-c -o $(BUILDDIR)/libid.o src/libid.c
 	$(CC) $(ARCH) -nostartfiles -Wl,--gc-sections -Wl,-u,_RomTag \
-		-Wl,-Map,$(BUILDDIR)/harfbuzz.map -o $@.db $(LIB_OBJS) -lm -lgcc
+		-Wl,-Map,$(BUILDDIR)/harfbuzz.map -o $@.db $(LIB_OBJS) \
+		$(BUILDDIR)/libid.o -lm -lgcc
 	$(STRIP) --strip-all -o $@ $@.db
 	@ls -l $@
 
@@ -121,10 +136,15 @@ PKG     := harfbuzz
 DISTDIR := dist/$(PKG)
 DEV     := $(DISTDIR)/Developer
 
+# one build number for the three libraries; they are linked again so all
+# carry it
 dist:
-	$(MAKE) CPU=68020 DEBUG=0
-	$(MAKE) CPU=68060 DEBUG=0 lib
-	$(MAKE) CPU=68020 DEBUG=1 lib
+	n=$$(( $$(cat $(BUILDNO_FILE)) + 1 )); echo $$n > $(BUILDNO_FILE); \
+	rm -f build/68020/harfbuzz.library build/68060/harfbuzz.library \
+		build/68020-debug/harfbuzz.library; \
+	$(MAKE) CPU=68020 DEBUG=0 BUILDNO=$$n && \
+	$(MAKE) CPU=68060 DEBUG=0 BUILDNO=$$n lib && \
+	$(MAKE) CPU=68020 DEBUG=1 BUILDNO=$$n lib
 	rm -rf dist
 	mkdir -p $(DISTDIR)/Libs $(DEV)/include $(DEV)/Examples $(DISTDIR)/Tools
 	cp build/68020/harfbuzz.library $(DISTDIR)/Libs/harfbuzz.library
@@ -142,7 +162,10 @@ dist:
 	cp build/68020/hbshape build/68020/hbbench build/68020/hbfuzz \
 		$(DISTDIR)/Tools/
 	cp build/68020/hbinfo_lib $(DISTDIR)/Tools/hbinfo
-	cp docs/harfbuzz.readme docs/harfbuzz.txt $(DISTDIR)/
+	# the readme's Version line gets this build's number
+	sed "s/^Version: .*/Version:      15.1.0.$$(cat $(BUILDNO_FILE))/" \
+		docs/harfbuzz.readme > $(DISTDIR)/harfbuzz.readme
+	cp docs/harfbuzz.txt $(DISTDIR)/
 	cp LICENSE $(DISTDIR)/LICENSE.txt
 	iconv -f UTF-8 -t ISO-8859-1 $(HB_DIR)/COPYING \
 		> $(DISTDIR)/LICENSE.harfbuzz.txt
@@ -155,5 +178,5 @@ dist:
 	chmod 755 $(DISTDIR)/Libs/* $(DISTDIR)/Tools/*
 	cd dist && lha ao5 --system-kanji-code=utf8 --archive-kanji-code=latin1 \
 		$(PKG).lha $(PKG)
-	cp docs/harfbuzz.readme dist/harfbuzz.readme
+	cp $(DISTDIR)/harfbuzz.readme dist/harfbuzz.readme
 	@ls -l dist

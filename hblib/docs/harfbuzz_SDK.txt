@@ -69,6 +69,9 @@ in the Developer directory. hbinfo.c (build with -DUSE_LIBRARY),
 hbbench.c and hbfuzz.c are the source of Tools/ (link hbbench
 and hbinfo with -lm).
 
+- Version: the version string reads 15.1.0.<build>: HarfBuzz 15.1.0,
+  then the build number of this library. lib_Version and lib_Revision
+  are 15 and 1.
 - Calling: every function takes its arguments on the stack in C order,
   exactly as in HarfBuzz's headers; the library base in A6 is not used.
   <inline/harfbuzz.h> turns each call into a jump through the library

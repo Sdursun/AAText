@@ -12,8 +12,10 @@
 #define LIB_NAME     "harfbuzz.library"
 #define LIB_VERSION  15         /* 15.1: HarfBuzz 15.1.0 */
 #define LIB_REVISION 1
-#define LIB_DATE     "09.11.2026"
 #define LIB_HBVER    "HarfBuzz 15.1.0"
+
+/* "$VER: harfbuzz.library 15.1.0.<build> (date) ...", see libid.c */
+extern const char LibId[];
 
 struct HBBase
 {
