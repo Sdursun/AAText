@@ -172,6 +172,9 @@
     S(MSG_DL_SOURCE,       163, "Source") \
     S(MSG_DL_SRC_GOOGLE,   164, "Google Fonts") \
     S(MSG_DL_SRC_WEB,      165, "Web fonts") \
+    S(MSG_DL_SRC_MS,       166, "Microsoft core fonts") \
+    S(MSG_DL_MSLICENCE,    167, "These are Microsoft's \"TrueType core fonts for the Web\",\ndownloaded from the corefonts project on SourceForge.\n\nMicrosoft's licence for them (from the installer) is in\n%s\nBy using the fonts you accept it.") \
+    S(MSG_DL_MSLICENCE_GADS, 168, "Accept|Show licence|Cancel") \
     S(MSG_REPAIR_ASK_NAME, 162, "Repair %ld fonts?\n\nThe original .otag files are kept as .otag.bak.\nRenamed fonts must be chosen again where Font prefs\nor a program use them by their old name.")
 
 #define S(id, n, s) id = n,

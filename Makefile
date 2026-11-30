@@ -329,7 +329,7 @@ MGR_OBJS   := $(patsubst src/%.c,$(BUILDDIR)/mgr/%.o,$(MGR_SRCS)) $(BUILDDIR)/mg
 # inflate (third_party/zlib-1.4, from tools/fetch-libpng.sh)
 MGR_ZLIB_DIR := third_party/zlib-1.4
 MGR_ZLIB   := inflate inftrees inffast zutil adler32 crc32
-MGR_OBJS   += $(BUILDDIR)/mgr/manager/archive.o               $(addprefix $(BUILDDIR)/mgr/zlib/,$(addsuffix .o,$(MGR_ZLIB)))
+MGR_OBJS   += $(BUILDDIR)/mgr/manager/archive.o $(BUILDDIR)/mgr/manager/lzx.o               $(addprefix $(BUILDDIR)/mgr/zlib/,$(addsuffix .o,$(MGR_ZLIB)))
 
 .PHONY: manager
 manager: $(MGR_TARGET)
@@ -348,6 +348,12 @@ $(BUILDDIR)/mgr/%.o: src/%.c src/*.h src/manager/*.h
 $(BUILDDIR)/mgr/zlib/%.o: $(MGR_ZLIB_DIR)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(ARCHFLAGS) -O2 -fomit-frame-pointer -I$(MGR_ZLIB_DIR) -c -o $@ $<
+
+# archive test (tests/arctest.c): AATextManager's archive code alone
+.PHONY: arctest
+arctest: $(BUILDDIR)/arctest
+$(BUILDDIR)/arctest: tests/arctest.c $(BUILDDIR)/mgr/manager/archive.o $(BUILDDIR)/mgr/manager/lzx.o $(addprefix $(BUILDDIR)/mgr/zlib/,$(addsuffix .o,$(MGR_ZLIB)))
+	$(CC) $(CFLAGS) -I$(MGR_ZLIB_DIR) -o $@ $^
 
 # AATextManager for MUI 3.8: the same program with gui.c from manager_mui
 MGRMUI_TARGET := $(BUILDDIR)/AATextManager_MUI

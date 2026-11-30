@@ -476,8 +476,10 @@ LONG mc_LoadCatalog(char *error, LONG len)
     BPTR fh;
 
     error[0] = 0;
-    const char *catalog = mcore.source == MC_SRC_WEB
-                          ? mcore.settings.webcatalog : mcore.settings.catalog;
+    const char *catalog = mcore.source == MC_SRC_WEB ?
+                          mcore.settings.webcatalog :
+                          mcore.source == MC_SRC_MS ?
+                          mcore.settings.mscatalog : mcore.settings.catalog;
 
     if (!(text = AllocVec(MAX_CATTEXT, MEMF_ANY)))
         return UPD_FAILED;
@@ -583,6 +585,48 @@ static void ArchivePath(const struct CatArchive *a, char *buf, LONG len)
 {
     snprintf(buf, len, "%s", DL_DIR);
     AddPart((STRPTR)buf, FilePart((CONST_STRPTR)a->url), len);
+}
+
+/* T:AATextFonts made if it is not there */
+static void MakeDlDir(void)
+{
+    BPTR l;
+
+    if (!(l = Lock((CONST_STRPTR)DL_DIR, ACCESS_READ)))
+        l = CreateDir((CONST_STRPTR)DL_DIR);
+    if (l)
+        UnLock(l);
+}
+
+/* the start of the licence text in the core fonts' installers */
+#define MS_LICENCE "Microsoft TrueType Fonts\r\nEND-USER LICENSE AGREEMENT"
+
+BOOL mc_FetchLicence(struct AANet *net, const struct CatEntry *e,
+                     char *path, LONG len)
+{
+    static char apath[256];
+    const struct CatArchive *a;
+    const char *member;
+    BPTR l;
+
+    if (!(a = ArchiveOf(e->path, &member)))
+    {
+        snprintf(net->error, sizeof(net->error), "not in an installer");
+        return FALSE;
+    }
+    MakeDlDir();
+    ArchivePath(a, apath, sizeof(apath));
+    if ((l = Lock((CONST_STRPTR)apath, ACCESS_READ)))
+        UnLock(l);
+    else if (!net_GetFile(net, a->url, apath))
+        return FALSE;
+    snprintf(path, len, "%s", DL_DIR);
+    AddPart((STRPTR)path, (CONST_STRPTR)"Microsoft-EULA.txt", len);
+    if (arc_FindText(apath, MS_LICENCE, path))
+        return TRUE;
+    snprintf(net->error, sizeof(net->error), "no licence in %s",
+             FilePart((CONST_STRPTR)a->url));
+    return FALSE;
 }
 
 void mc_DeleteArchives(void)

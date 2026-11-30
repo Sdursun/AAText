@@ -13,6 +13,7 @@
  *   charset latin1
  *   catalog https://...           (not in the window; for tests a file)
  *   webcatalog https://...        the same for the "Web fonts" source
+ *   mscatalog https://...         and for "Microsoft core fonts"
  */
 
 #include <exec/types.h>
@@ -25,6 +26,7 @@
 #define MGR_DIR_LEN       256
 #define MGR_CATALOG_URL       "https://raw.githubusercontent.com/Sdursun/AAText/main/fonts/catalog.txt"
 #define MGR_WEBCATALOG_URL    "https://raw.githubusercontent.com/Sdursun/AAText/main/fonts/webfonts.txt"
+#define MGR_MSCATALOG_URL     "https://raw.githubusercontent.com/Sdursun/AAText/main/fonts/mscorefonts.txt"
 
 enum { MGR_DIR_TTF, MGR_DIR_OTF, MGR_DIR_TTC, MGR_NUM_DIRS };
 
@@ -34,6 +36,7 @@ struct MgrSettings
     LONG charset;                   /* AA_CHARSET_* */
     char catalog[MGR_DIR_LEN];      /* the Download tab's font list */
     char webcatalog[MGR_DIR_LEN];   /* its "Web fonts" list */
+    char mscatalog[MGR_DIR_LEN];    /* its "Microsoft core fonts" list */
 };
 
 /* Defaults: FONTS:_ttf/, _otf/ and _ttc/, ISO-8859-1. */

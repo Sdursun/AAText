@@ -14,8 +14,10 @@
 #include <zlib.h>
 
 #include "archive.h"
+#include "lzx.h"
 
 #define CHUNK 16384
+#define WRAP  72                /* arc_FindText() line length */
 
 /* little endian, as .zip stores its numbers */
 static ULONG Get16(const UBYTE *p) { return p[0] | (p[1] << 8); }
@@ -300,7 +302,270 @@ static BOOL TarGz(struct Arc *a, const char *member)
     }
 }
 
-/* ---- both ---------------------------------------------------------- */
+/* ---- cabinets (.cab, also inside a self-extracting .exe) ----------- */
+
+/* the whole file in memory (AllocVec), NULL if it cannot be read */
+static UBYTE *ReadWhole(struct Arc *a, ULONG *size)
+{
+    UBYTE *buf;
+    LONG n;
+
+    Seek(a->in, 0, OFFSET_END);
+    n = Seek(a->in, 0, OFFSET_BEGINNING);
+    if (n <= 0 || !(buf = AllocVec(n, MEMF_ANY)))
+        return NULL;
+    if (Read(a->in, buf, n) != n)
+    {
+        FreeVec(buf);
+        return NULL;
+    }
+    *size = n;
+    return buf;
+}
+
+/* "MSCF" and four zero bytes: a cabinet header */
+static UBYTE *FindCab(UBYTE *buf, ULONG size)
+{
+    ULONG i;
+
+    for (i = 0; i + 36 <= size; i++)
+        if (buf[i] == 'M' && buf[i + 1] == 'S' && buf[i + 2] == 'C' &&
+            buf[i + 3] == 'F' && !Get32(buf + i + 4))
+            return buf + i;
+    return NULL;
+}
+
+/* MSZIP: "CK" and a deflate block, each with the output before as its
+   dictionary (at most 32 KB) */
+static BOOL MsZip(struct Arc *a, const UBYTE *in, ULONG inlen, UBYTE *out,
+                  ULONG outlen, const UWORD *ulen, ULONG nblocks)
+{
+    ULONG b, pos = 0;
+
+    for (b = 0; b < nblocks; b++)
+    {
+        ULONG clen = in[0] | (in[1] << 8);      /* stored before each */
+        int zr;
+
+        in += 2;
+        if (clen < 2 || clen > inlen || in[0] != 'C' || in[1] != 'K' ||
+            pos + ulen[b] > outlen)
+            return Fail(a, "the cabinet is damaged");
+        memset(&a->z, 0, sizeof(a->z));
+        if (inflateInit2(&a->z, -MAX_WBITS) != Z_OK)
+            return Fail(a, "no memory to unpack");
+        a->zopen = TRUE;
+        if (pos)
+            inflateSetDictionary(&a->z, out + pos - (pos < 32768 ? pos : 32768),
+                                 pos < 32768 ? pos : 32768);
+        a->z.next_in = (UBYTE *)in + 2;
+        a->z.avail_in = clen - 2;
+        a->z.next_out = out + pos;
+        a->z.avail_out = ulen[b];
+        zr = inflate(&a->z, Z_FINISH);
+        inflateEnd(&a->z);
+        a->zopen = FALSE;
+        if (zr != Z_STREAM_END || a->z.avail_out)
+            return Fail(a, "the cabinet is damaged");
+        pos += ulen[b];
+        in += clen;
+        inlen -= clen + 2;
+    }
+    return TRUE;
+}
+
+static BOOL Cab(struct Arc *a, const char *member)
+{
+    ULONG size, cabsize, files, nfolders, nfiles, flags, i, pos;
+    ULONG rfolder = 0, rdata = 0;
+    UBYTE *buf, *cab, *p, *end;
+    BOOL ok = FALSE;
+
+    if (!(buf = ReadWhole(a, &size)))
+        return Fail(a, "cannot read the archive");
+    if (!(cab = FindCab(buf, size)))
+    {
+        FreeVec(buf);
+        return Fail(a, "no cabinet in the archive");
+    }
+    end = buf + size;
+    cabsize = Get32(cab + 8);
+    files = Get32(cab + 16);
+    nfolders = Get16(cab + 26);
+    nfiles = Get16(cab + 28);
+    flags = Get16(cab + 30);
+    if (cab + cabsize > end || (flags & 3))
+    {
+        FreeVec(buf);
+        return Fail(a, "the cabinet is damaged or in parts");
+    }
+    end = cab + cabsize;
+    pos = 36;
+    if (flags & 4)                      /* reserved areas */
+    {
+        rfolder = cab[38];
+        rdata = cab[39];
+        pos = 40 + Get16(cab + 36);
+    }
+
+    Fail(a, "the font is not in the archive");
+    for (p = cab + files, i = 0; i < nfiles && p + 16 < end; i++)
+    {
+        ULONG fsize = Get32(p), foff = Get32(p + 4), ifold = Get16(p + 8);
+        const char *name = (const char *)p + 16;
+        LONG nlen = strlen(name);
+
+        p += 16 + nlen + 1;
+        if (strcmp(name, member))
+            continue;
+        if (ifold >= nfolders)
+        {
+            Fail(a, "the cabinet is damaged");
+            break;
+        }
+        {
+            UBYTE *f = cab + pos + ifold * (8 + rfolder), *d;
+            ULONG nblocks = Get16(f + 4), comp = Get16(f + 6), b;
+            ULONG inlen = 0, outlen = 0;
+            UBYTE *in, *out, *q;
+            UWORD *ulen;
+
+            /* the folder's data blocks: sizes first, then the data joined */
+            for (d = cab + Get32(f), b = 0; b < nblocks; b++)
+            {
+                if (d + 8 + rdata > end)
+                    break;
+                inlen += Get16(d + 4);
+                outlen += Get16(d + 6);
+                d += 8 + rdata + Get16(d + 4);
+            }
+            if (b < nblocks || d > end || foff + fsize > outlen)
+            {
+                Fail(a, "the cabinet is damaged");
+                break;
+            }
+            in = AllocVec(inlen + 2 * nblocks + 2, MEMF_ANY | MEMF_CLEAR);
+            out = AllocVec(outlen ? outlen : 1, MEMF_ANY);
+            ulen = AllocVec(nblocks * sizeof(UWORD) + 2, MEMF_ANY);
+            if (!in || !out || !ulen)
+                Fail(a, "no memory to unpack");
+            else
+            {
+                /* MSZIP keeps each block's size in front of it; LZX and
+                   stored data are one stream */
+                for (q = in, d = cab + Get32(f), b = 0; b < nblocks; b++)
+                {
+                    ULONG c = Get16(d + 4);
+
+                    ulen[b] = Get16(d + 6);
+                    if ((comp & 15) == 1)
+                    {
+                        *q++ = c;
+                        *q++ = c >> 8;
+                    }
+                    memcpy(q, d + 8 + rdata, c);
+                    q += c;
+                    d += 8 + rdata + c;
+                }
+                switch (comp & 15)
+                {
+                case 0:
+                    memcpy(out, in, outlen < inlen ? outlen : inlen);
+                    ok = inlen == outlen;
+                    if (!ok)
+                        Fail(a, "the cabinet is damaged");
+                    break;
+                case 1:
+                    ok = MsZip(a, in, q - in, out, outlen, ulen, nblocks);
+                    break;
+                case 3:
+                    ok = lzx_Decode(in, inlen, out, outlen, (comp >> 8) & 31);
+                    if (!ok)
+                        Fail(a, "the cabinet is damaged (LZX)");
+                    break;
+                default:
+                    Fail(a, "unknown packing method in the cabinet");
+                }
+                if (ok)
+                    ok = WriteOut(a, out + foff, fsize);
+            }
+            FreeVec(in);
+            FreeVec(out);
+            FreeVec(ulen);
+        }
+        break;
+    }
+    FreeVec(buf);
+    return ok;
+}
+
+BOOL arc_FindText(const char *archive, const char *marker, const char *dest)
+{
+    struct Arc a;
+    char error[8];
+    UBYTE *buf, *p, *s, *e;
+    ULONG size, mlen = strlen(marker);
+    BPTR fh;
+    BOOL ok = FALSE;
+
+    memset(&a, 0, sizeof(a));
+    a.error = error;
+    a.errlen = sizeof(error);
+    if (!(a.in = Open((CONST_STRPTR)archive, MODE_OLDFILE)))
+        return FALSE;
+    buf = ReadWhole(&a, &size);
+    Close(a.in);
+    if (!buf)
+        return FALSE;
+    for (p = buf; p + mlen <= buf + size; p++)
+        if (*p == (UBYTE)marker[0] && !memcmp(p, marker, mlen))
+            break;
+    if (p + mlen <= buf + size && (fh = Open((CONST_STRPTR)dest, MODE_NEWFILE)))
+    {
+        /* from the marker to the NUL after it, without the CRs; lines
+           (Windows' paragraphs) wrapped at spaces to WRAP columns */
+        char line[WRAP + 2];
+        LONG n = 0;
+
+        for (s = p, e = p; e < buf + size && *e; e++)
+            ;
+        ok = TRUE;
+        for (; s <= e && ok; s++)
+        {
+            UBYTE c = s < e ? *s : '\n';
+
+            if (c == '\r')
+                continue;
+            if (c == '\t')
+                c = ' ';
+            if (c != '\n')
+                line[n++] = c;
+            if (c == '\n' || n == WRAP + 1)
+            {
+                LONG cut = n, k;
+
+                if (c != '\n')
+                    for (k = n - 1; k > 0; k--)
+                        if (line[k] == ' ')
+                        {
+                            cut = k;
+                            break;
+                        }
+                ok = FWrite(fh, line, 1, cut) == cut && FPutC(fh, '\n') >= 0;
+                /* the rest (after the space) starts the next line */
+                k = cut < n && line[cut] == ' ' ? cut + 1 : cut;
+                memmove(line, line + k, n - k);
+                n -= k;
+            }
+        }
+        if (!Close(fh))
+            ok = FALSE;
+    }
+    FreeVec(buf);
+    return ok;
+}
+
+/* ---- all ----------------------------------------------------------- */
 
 BOOL arc_Extract(const char *archive, const char *member, const char *dest,
                  char *error, LONG len)
@@ -331,8 +596,12 @@ BOOL arc_Extract(const char *archive, const char *member, const char *dest,
             ok = Zip(&a, member);
         else if (magic[0] == 0x1f && magic[1] == 0x8b)
             ok = TarGz(&a, member);
+        else if ((magic[0] == 'M' && magic[1] == 'Z') ||
+                 (magic[0] == 'M' && magic[1] == 'S' && magic[2] == 'C' &&
+                  magic[3] == 'F'))
+            ok = Cab(&a, member);
         else
-            Fail(&a, "not a .zip or .tar.gz file");
+            Fail(&a, "not a .zip, .tar.gz or .cab file");
     }
     if (a.zopen)
         inflateEnd(&a.z);

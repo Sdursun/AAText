@@ -327,6 +327,16 @@ böylece Türkçe ve diğer harfler ENV:ftcodepage olmadan çalışır.
                  genişlikte) ve Wine'ın Tahoma'sı (LGPL). .zip ya da
                  .tar.gz arşivindeki fontlarda arşiv bir kez indirilir
                  ve AATextManager kapanana kadar T:AATextFonts'ta kalır.
+                 "Microsoft temel fontları": Microsoft'un "TrueType core
+                 fonts for the Web" fontları (Arial, Times New Roman,
+                 Courier New, Verdana, Georgia, Trebuchet MS, Comic Sans
+                 MS, Impact, Arial Black, Andale Mono, Webdings).
+                 AATextManager Microsoft'un asıl kurulum dosyalarını
+                 SourceForge'daki corefonts projesinden indirip kendisi
+                 açar (LZX cabinet). İlki kullanılmadan önce Microsoft'un
+                 kurulum dosyasındaki lisansını gösterir ("Lisansı
+                 göster" MultiView'da açar); fontlar ancak lisans kabul
+                 edilince indirilir.
   Ayarlar        font dosyalarının kopyalanacağı yerler: .ttf, .otf ve
                  .ttc/.otc için birer dizin (varsayılan FONTS:_ttf/,
                  FONTS:_otf/ ve FONTS:_ttc/;
@@ -602,6 +612,10 @@ Geçmiş
       AATextManager, İndir sekmesi: "Kaynak" Google Fonts ya da Web
       fontları (DejaVu, Liberation, Selawik, Wine Tahoma), kendi
       projelerinden indirilir; .zip ve .tar.gz arşivleri Amiga'da açılır.
+      "Microsoft temel fontları" (Arial, Times New Roman, Verdana,
+      Georgia ...): Microsoft'un SourceForge'daki kurulum dosyaları,
+      Microsoft'un lisansı kabul edildikten sonra AATextManager'ın kendi
+      LZX koduyla açılır.
       AATextManager fontları Font tercihlerinde görünecekleri tam
       adlarıyla kurar: ubuntubold yerine "Ubuntu Bold"; Onar sekmesi
       önceden kurulanları yeniden adlandırabilir ("Fontlara tam

@@ -317,6 +317,16 @@ ENV:ftcodepage.
                  Tahoma (LGPL). Fonts in a .zip or .tar.gz archive: the
                  archive is downloaded once and kept in T:AATextFonts
                  until AATextManager quits.
+                 "Microsoft core fonts": Microsoft's "TrueType core fonts
+                 for the Web" (Arial, Times New Roman, Courier New,
+                 Verdana, Georgia, Trebuchet MS, Comic Sans MS, Impact,
+                 Arial Black, Andale Mono, Webdings). AATextManager
+                 downloads Microsoft's original installers from the
+                 corefonts project on SourceForge and unpacks them
+                 itself (LZX cabinets). Before the first one is used it
+                 shows Microsoft's licence from the installer ("Show
+                 licence" opens it in MultiView); the fonts are only
+                 downloaded when it is accepted.
   Settings tab   where font files are copied, one directory each for
                  .ttf, .otf and .ttc/.otc (default FONTS:_ttf/,
                  FONTS:_otf/ and FONTS:_ttc/;
@@ -583,6 +593,10 @@ History
       AATextManager, Download tab: "Source" Google Fonts or Web fonts
       (DejaVu, Liberation, Selawik, Wine Tahoma), downloaded from their
       projects; .zip and .tar.gz archives are unpacked on the Amiga.
+      "Microsoft core fonts" (Arial, Times New Roman, Verdana, Georgia
+      ...): Microsoft's installers from SourceForge, unpacked with
+      AATextManager's own LZX code after Microsoft's licence was
+      accepted.
       AATextManager installs fonts under their full names, as Font
       prefs shows them: "Ubuntu Bold" instead of ubuntubold; its Repair
       tab can rename fonts installed before ("Give fonts their full

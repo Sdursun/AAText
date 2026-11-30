@@ -322,5 +322,11 @@ MSG_DL_SRC_GOOGLE
 Google Fonts
 MSG_DL_SRC_WEB
 Web fontları
+MSG_DL_SRC_MS
+Microsoft temel fontları
+MSG_DL_MSLICENCE
+Bunlar Microsoft'un "TrueType core fonts for the Web" fontlarıdır;\nSourceForge'daki corefonts projesinden indirilir.\n\nMicrosoft'un bu fontlar için lisansı (kurulum dosyasından) şurada:\n%s\nFontları kullanarak lisansı kabul etmiş olursunuz.
+MSG_DL_MSLICENCE_GADS
+Kabul et|Lisansı göster|Vazgeç
 MSG_REPAIR_ASK_NAME
 %ld font onarılsın mı?\n\nAsıl .otag dosyaları .otag.bak olarak saklanır.\nAdı değişen fontlar, Font tercihlerinde ya da onları eski\nadıyla kullanan programlarda yeniden seçilmelidir.

@@ -18,6 +18,7 @@
 #include <exec/types.h>
 #include <exec/memory.h>
 #include <dos/dos.h>
+#include <dos/dostags.h>
 #include <intuition/intuition.h>
 #include <intuition/gadgetclass.h>
 #include <graphics/text.h>
@@ -1227,6 +1228,54 @@ static BOOL Fetch(struct AANet *net, const struct CatEntry *e, char *path,
 
 
 
+
+/*
+ * Microsoft's core fonts: their licence, from the installer, must be
+ * accepted once before the first is downloaded (requester; "Show
+ * licence" opens the text in MultiView).
+ */
+static LONG AskLicence(ULONG *args)
+{
+    struct EasyStruct es;
+
+    es.es_StructSize = sizeof(es);
+    es.es_Flags = 0;
+    es.es_Title = (UBYTE *)GetString(MSG_TITLE);
+    es.es_TextFormat = (UBYTE *)GetString(MSG_DL_MSLICENCE);
+    es.es_GadgetFormat = (UBYTE *)GetString(MSG_DL_MSLICENCE_GADS);
+    return EasyRequestArgs(win, &es, NULL, args);
+}
+
+static BOOL MsLicence(struct AANet *net, const struct CatEntry *e)
+{
+    static char path[256], cmd[300];
+    char msg[200];
+    ULONG args[1];
+    LONG r;
+
+    if (mcore.source != MC_SRC_MS || mcore.mslicence)
+        return TRUE;
+    if (!mc_FetchLicence(net, e, path, sizeof(path)))
+    {
+        snprintf(msg, sizeof(msg), GetString(MSG_DL_GETFAIL),
+                 FilePart((CONST_STRPTR)e->path), net->error);
+        SetStatus(msg);
+        return FALSE;
+    }
+    args[0] = (ULONG)path;
+    while ((r = AskLicence(args)) == 2)
+    {
+        snprintf(cmd, sizeof(cmd), "Run >NIL: SYS:Utilities/MultiView \"%s\"",
+                 path);
+        SystemTags((CONST_STRPTR)cmd,
+                   SYS_Input, Open((CONST_STRPTR)"NIL:", MODE_OLDFILE),
+                   SYS_Output, Open((CONST_STRPTR)"NIL:", MODE_NEWFILE),
+                   TAG_DONE);
+    }
+    mcore.mslicence = r == 1;
+    return mcore.mslicence;
+}
+
 /* The catalog index of the only selected row; -1 for none or several */
 static LONG OnlySelected(void)
 {
@@ -1280,6 +1329,11 @@ static void DlPreview(void)
     if ((r = net_Open(&net, AAMGR_VERSION)))
     {
         NetFailed(r, net.error);
+        return;
+    }
+    if (!MsLicence(&net, &mcore.cat[i]))
+    {
+        net_Close(&net);
         return;
     }
     Busy(TRUE);
@@ -1341,6 +1395,21 @@ static void DlInstall(void)
     if ((r = net_Open(&net, AAMGR_VERSION)))
     {
         NetFailed(r, net.error);
+        return;
+    }
+    /* Microsoft's fonts: the licence first (from any selected one) */
+    for (n = dllb.lh_Head, row = 0; n->ln_Succ && row < mcore.numshown;
+         n = n->ln_Succ, row++)
+    {
+        sel = 0;
+        GetListBrowserNodeAttrs(n, LBNA_Selected, &sel, TAG_DONE);
+        if (sel)
+            break;
+    }
+    if (n->ln_Succ && row < mcore.numshown &&
+        !MsLicence(&net, &mcore.cat[mcore.shown[row]]))
+    {
+        net_Close(&net);
         return;
     }
 
@@ -1697,6 +1766,7 @@ static BOOL OpenWin(struct Screen *scr, LONG charset)
     }
     AddChoice(&dlsrclist, GetString(MSG_DL_SRC_GOOGLE));
     AddChoice(&dlsrclist, GetString(MSG_DL_SRC_WEB));
+    AddChoice(&dlsrclist, GetString(MSG_DL_SRC_MS));
 
     winobj = WindowObject,
         WA_Title, (ULONG)GetString(MSG_TITLE),

@@ -48,10 +48,10 @@ struct CatArchive
     char name[16];
     char url[240];
 };
-#define MC_MAX_ARCHIVES 8
+#define MC_MAX_ARCHIVES 16
 
 /* the Download tab's sources */
-enum { MC_SRC_GOOGLE, MC_SRC_WEB, MC_NUM_SOURCES };
+enum { MC_SRC_GOOGLE, MC_SRC_WEB, MC_SRC_MS, MC_NUM_SOURCES };
 
 struct ManagerCore
 {
@@ -71,6 +71,8 @@ struct ManagerCore
     LONG numarc;
     LONG source;                    /* MC_SRC_*: which list mc_LoadCatalog
                                        loads */
+    BOOL mslicence;                 /* Microsoft's licence accepted (for
+                                       this run of the program) */
     struct MgrSettings settings;
 };
 
@@ -157,6 +159,14 @@ LONG mc_LoadCatalog(char *error, LONG len);
 
 /* Delete the archives mc_Fetch() downloaded (T:AATextFonts) */
 void mc_DeleteArchives(void);
+
+/*
+ * The licence of a Microsoft core font (e in its installer .exe, which
+ * is downloaded unless it is there) as text, T:AATextFonts/
+ * Microsoft-EULA.txt into path. FALSE with the reason in net->error.
+ */
+BOOL mc_FetchLicence(struct AANet *net, const struct CatEntry *e,
+                     char *path, LONG len);
 
 /* shown/numshown: the entries whose family contains filter (any case) */
 void mc_Filter(const char *filter);

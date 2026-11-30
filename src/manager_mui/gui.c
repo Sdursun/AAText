@@ -10,6 +10,7 @@
 #include <exec/types.h>
 #include <exec/memory.h>
 #include <dos/dos.h>
+#include <dos/dostags.h>
 #include <intuition/intuition.h>
 #include <graphics/text.h>
 #include <libraries/asl.h>
@@ -1191,6 +1192,8 @@ static LONG OnlySelected(void)
  * T:AATextFonts already) and shown; with several, or none, the preview
  * is cleared.
  */
+static BOOL MsLicence(struct AANet *net, const struct CatEntry *e);
+
 static void DlPreview(void)
 {
     static struct AANet net;
@@ -1214,6 +1217,11 @@ static void DlPreview(void)
         NetFailed(r, net.error);
         return;
     }
+    if (!MsLicence(&net, &mcore.cat[i]))
+    {
+        net_Close(&net);
+        return;
+    }
     Busy(TRUE);
     ok = Fetch(&net, &mcore.cat[i], path, sizeof(path));
     net_Close(&net);
@@ -1225,6 +1233,42 @@ static void DlPreview(void)
     }
     else
         Render(3, NULL, 0);
+}
+
+
+/*
+ * Microsoft's core fonts: their licence, from the installer, must be
+ * accepted once before the first is downloaded (requester; "Show
+ * licence" opens the text in MultiView).
+ */
+static BOOL MsLicence(struct AANet *net, const struct CatEntry *e)
+{
+    static char path[256], cmd[300];
+    char msg[200];
+    ULONG args[1];
+    LONG r;
+
+    if (mcore.source != MC_SRC_MS || mcore.mslicence)
+        return TRUE;
+    if (!mc_FetchLicence(net, e, path, sizeof(path)))
+    {
+        snprintf(msg, sizeof(msg), GetString(MSG_DL_GETFAIL),
+                 FilePart((CONST_STRPTR)e->path), net->error);
+        SetStatus(msg);
+        return FALSE;
+    }
+    args[0] = (ULONG)path;
+    while ((r = Ask(MSG_TITLE, MSG_DL_MSLICENCE, MSG_DL_MSLICENCE_GADS, args)) == 2)
+    {
+        snprintf(cmd, sizeof(cmd), "Run >NIL: SYS:Utilities/MultiView \"%s\"",
+                 path);
+        SystemTags((CONST_STRPTR)cmd,
+                   SYS_Input, Open((CONST_STRPTR)"NIL:", MODE_OLDFILE),
+                   SYS_Output, Open((CONST_STRPTR)"NIL:", MODE_NEWFILE),
+                   TAG_DONE);
+    }
+    mcore.mslicence = r == 1;
+    return mcore.mslicence;
 }
 
 /* Back on the Download tab: its selected font again if it is downloaded
@@ -1259,6 +1303,14 @@ static void DlInstall(void)
     if ((r = net_Open(&net, AAMGR_VERSION)))
     {
         NetFailed(r, net.error);
+        return;
+    }
+    /* Microsoft's fonts: the licence first (from any selected one) */
+    pos = NextSelected(MUIV_List_NextSelected_Start);
+    if (pos >= 0 && pos < mcore.numshown &&
+        !MsLicence(&net, &mcore.cat[mcore.shown[pos]]))
+    {
+        net_Close(&net);
         return;
     }
 
@@ -1549,6 +1601,7 @@ static BOOL OpenWin(LONG charset)
         spnames[i] = GetString(MSG_PV_SP_OFF + i);
     srcnames[MC_SRC_GOOGLE] = GetString(MSG_DL_SRC_GOOGLE);
     srcnames[MC_SRC_WEB] = GetString(MSG_DL_SRC_WEB);
+    srcnames[MC_SRC_MS] = GetString(MSG_DL_SRC_MS);
 
     app = ApplicationObject,
         MUIA_Application_Title, (ULONG)"AATextManager",
