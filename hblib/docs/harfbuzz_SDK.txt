@@ -16,6 +16,8 @@ Contents of Developer/
   Examples/hbinfo.c     shapes test strings, prints font units
   Examples/hbbench.c    shaping speed
   Examples/hbfuzz.c     malformed fonts against the library
+  Examples/hbemoji.c    emoji sequences with harfbuzz.library and
+                        freetype2.library (needs freetype2.lha's headers)
   harfbuzz_SDK.txt      this document
 
 The programs built from the examples are in Tools/.
@@ -112,8 +114,14 @@ freetype2.library (Aminet util/libs/freetype2.lha):
 FT_Load_Glyph(face, info[i].codepoint, FT_LOAD_COLOR | FT_LOAD_RENDER)
 gives the colour glyph of a COLR font; from freetype2.library 2.15.0.1
 on also of a PNG emoji font (CBDT/sbix), at its strike size (see
-freetype2_SDK.txt). Emoji sequences have not been tested on the Amiga
-yet.
+freetype2_SDK.txt).
+
+Examples/hbemoji.c does this for flags, a skin tone, a keycap, the
+rainbow flag, a ZWJ profession with skin tone and a family of four.
+On the A1200 (Emu68) with Noto Color Emoji, OpenMoji (CBDT and sbix)
+and Twemoji Mozilla every sequence became one glyph, and glyph indexes
+and advances were the same as HarfBuzz's on a PC. Shaping a sequence
+takes 0.3-1 ms (the first call of a font a few ms more).
 
 The emoji fonts in freetype2.lha (Twemoji Mozilla, Noto Color Emoji,
 OpenMoji) are big, and this library has no hb_face_create_for_tables:
@@ -121,8 +129,10 @@ hb_face_create needs the font file in memory (10.7 MB for Noto Color
 Emoji). Sequences need only some tables: GSUB, cmap, head, hhea, hmtx,
 maxp (and GDEF/GPOS where a font has them; the Noto fonts have neither).
 A program can read those with freetype2.library's FT_Load_Sfnt_Table
-and put them into a small font file in memory for hb_face_create
-(untested here).
+and put them into a small font file in memory for hb_face_create;
+BuildFont() in Examples/hbemoji.c does that. The result shapes exactly
+like the whole file: 68 KB for Noto Color Emoji, 50 KB for OpenMoji,
+59 KB for Twemoji Mozilla, built in 1-4 ms.
 
 
 License

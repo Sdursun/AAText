@@ -106,9 +106,10 @@ Rules
 - Stack: FreeType's autohinter, its CFF and Type 1 code need more stack
   than many programs have. Give a program that calls FreeType at least
   32 KB of stack (the font engine switches to its own 48 KB stack by
-  itself; the FreeType API does not). PNG glyphs were tested with 64 KB;
-  how much they need has not been measured, so give PNG emoji programs
-  64 KB (the tools set __stack to that).
+  itself; the FreeType API does not). Measured on the A1200 (stack
+  filled with a pattern, then checked): FT_Load_Glyph of a PNG emoji
+  (CBDT or sbix) used at most 3.7 KB; rendering an outline or COLR
+  glyph (FT_LOAD_RENDER, the smooth rasterizer) 17.5 KB.
 - Files: FT_New_Face takes an AmigaDOS path. The file stays open while
   the face is open and is read in parts; FT_New_Memory_Face works too.
 - Settings: FT_Init_FreeType reads the environment variable

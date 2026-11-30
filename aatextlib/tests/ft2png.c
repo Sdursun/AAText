@@ -11,11 +11,14 @@
  * time per glyph for decoding (FreeType/libpng) and for scaling the
  * BGRA bitmap down to PX pixels (default 16; a simple box filter, the
  * kind of work a program would have to do itself), and the free memory
- * before and after (leaks).
+ * before and after (leaks), and the most stack one FT_Load_Glyph used
+ * (the stack is filled with a pattern before each call and checked
+ * after it).
  */
 
 #include <exec/types.h>
 #include <exec/memory.h>
+#include <exec/tasks.h>
 #include <devices/timer.h>
 #include <dos/dos.h>
 #include <proto/exec.h>
@@ -29,6 +32,28 @@
 
 struct Library *FreeType2Base;
 struct Device *TimerBase;
+
+unsigned long __stack = 65536;
+
+/* bytes of the stack below the current SP that were never written */
+static ULONG StackUnused(struct Task *me)
+{
+    UBYTE *p = me->tc_SPLower;
+
+    while (p < (UBYTE *)me->tc_SPUpper && *p == 0xA5)
+        p++;
+    return p - (UBYTE *)me->tc_SPLower;
+}
+
+static void StackFill(struct Task *me)
+{
+    UBYTE here;
+    UBYTE *p = me->tc_SPLower;
+    ULONG end = (ULONG)&here - 256;     /* our own frame stays */
+
+    while ((ULONG)p < end)
+        *p++ = 0xA5;
+}
 
 static ULONG Ticks(void)
 {
@@ -86,7 +111,8 @@ int main(void)
     FT_Face face;
     ULONG freq, first = 0x1F600, t0, tdec = 0, tscale = 0, topen;
     LONG count = 80, px = 16, i, ok = 0, missing = 0, failed = 0;
-    ULONG mem0, mem1;
+    ULONG mem0, mem1, stackmax = 0, stacksize;
+    struct Task *me = FindTask(NULL);
     UBYTE *small;
     int rc = RETURN_OK;
 
@@ -165,9 +191,18 @@ int main(void)
             missing++;
             continue;
         }
+        StackFill(me);
         t = Ticks();
         err = FT_Load_Glyph(face, gi, FT_LOAD_COLOR);
         tdec += Ticks() - t;
+        {
+            UBYTE mark;
+            ULONG used = (UBYTE *)&mark - (UBYTE *)me->tc_SPLower -
+                         StackUnused(me);
+
+            if (used > stackmax)
+                stackmax = used;
+        }
         if (err)
         {
             if (failed++ < 3)
@@ -217,6 +252,9 @@ int main(void)
                (unsigned long)(uscale % 1000 / 10),
                (unsigned long)(tdec / kf));
     }
+    stacksize = (UBYTE *)me->tc_SPUpper - (UBYTE *)me->tc_SPLower;
+    printf("ft2png: most stack in one FT_Load_Glyph %lu bytes (of %lu)\n",
+           (unsigned long)stackmax, (unsigned long)stacksize);
     printf("ft2png: free memory before %lu, after %lu (%ld)\n",
            (unsigned long)mem0, (unsigned long)mem1,
            (long)(mem1 - mem0));

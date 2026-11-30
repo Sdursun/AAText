@@ -61,6 +61,7 @@ Tools
   hbinfo    shapes test strings, prints the result in font units
   hbbench   lines and characters shaped per second
   hbfuzz    feeds malformed fonts to the library
+  hbemoji   emoji sequences with this library and freetype2.library
 Details in harfbuzz.txt.
 
 License: HarfBuzz "Old MIT" (LICENSE.harfbuzz.txt), its Universal

@@ -62,7 +62,7 @@ GEN_HDRS := include/fd/harfbuzz_lib.fd include/inline/harfbuzz.h \
 
 .PHONY: all lib clean headers dist
 all: $(TARGET) $(BUILDDIR)/hbinfo $(BUILDDIR)/hbinfo_lib $(BUILDDIR)/hbfuzz \
-     $(BUILDDIR)/hbbench $(BUILDDIR)/hbshape
+     $(BUILDDIR)/hbbench $(BUILDDIR)/hbshape $(BUILDDIR)/hbemoji
 lib: $(TARGET)
 
 $(BUILDDIR):
@@ -119,6 +119,11 @@ $(BUILDDIR)/hbfuzz: tests/hbfuzz.c $(GEN_HDRS) | $(BUILDDIR)
 $(BUILDDIR)/hbbench: tests/hbbench.c $(GEN_HDRS) | $(BUILDDIR)
 	$(CC) $(CFLAGS) -o $@ tests/hbbench.c -lm
 
+# emoji sequences through harfbuzz.library and freetype2.library
+FT_DIR ?= ../third_party/freetype-2.15.0
+$(BUILDDIR)/hbemoji: tests/hbemoji.c $(GEN_HDRS) | $(BUILDDIR)
+	$(CC) $(CFLAGS) -I../aatextlib/include -I$(FT_DIR)/include -o $@ tests/hbemoji.c
+
 # the example program
 $(BUILDDIR)/hbshape: examples/hbshape.c $(GEN_HDRS) | $(BUILDDIR)
 	$(CC) $(ARCH) -O2 -Wall -I$(HB_DIR)/src -Iinclude -o $@ examples/hbshape.c
@@ -157,10 +162,10 @@ dist:
 	cp $$(cat build/hb-headers.txt) $(DEV)/include/
 	cp src/harfbuzz.funcs $(DEV)/
 	cp examples/hbshape.c tests/hbinfo.c tests/hbbench.c tests/hbfuzz.c \
-		$(DEV)/Examples/
+		tests/hbemoji.c $(DEV)/Examples/
 	cp docs/harfbuzz_SDK.txt $(DEV)/
 	cp build/68020/hbshape build/68020/hbbench build/68020/hbfuzz \
-		$(DISTDIR)/Tools/
+		build/68020/hbemoji $(DISTDIR)/Tools/
 	cp build/68020/hbinfo_lib $(DISTDIR)/Tools/hbinfo
 	# the readme's Version line gets this build's number
 	sed "s/^Version: .*/Version:      15.1.0.$$(cat $(BUILDNO_FILE))/" \

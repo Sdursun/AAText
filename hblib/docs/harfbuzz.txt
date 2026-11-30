@@ -82,6 +82,12 @@ Tools
       feeds a pack of malformed fonts to the library (HarfBuzz's fuzzing
       fonts, see the AAText source: hblib/tests/mkpack.py)
 
+  Tools/hbemoji FONTS:_ttf/NotoColorEmoji.ttf
+      emoji sequences (flags, skin tones, families) shaped with this
+      library and drawn with freetype2.library: one glyph each?
+      Needs freetype2.library 2.15.0.1 or newer (Aminet
+      util/libs/freetype2.lha, which also has the emoji fonts)
+
 
 License
 -------
