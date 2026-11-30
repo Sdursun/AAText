@@ -19,6 +19,7 @@
 #include "../aamsg.h"
 #include "../aaclient.h"
 #include "../charsets.h"
+#include "archive.h"
 
 #define MAX_CATTEXT  (256 * 1024)
 #define DL_DIR       "T:AATextFonts"
@@ -56,6 +57,7 @@ void mc_Cleanup(void)
     };
     ULONG i;
 
+    mc_DeleteArchives();            /* downloaded for the Download tab */
     for (i = 0; i < sizeof(p) / sizeof(p[0]); i++)
     {
         if (*p[i])
@@ -422,6 +424,7 @@ static void ParseCatalog(char *text)
 
     mcore.numcat = 0;
     mcore.catbase[0] = 0;
+    mcore.numarc = 0;
     for (line = text; line && mcore.numcat < MC_MAX_CAT; line = nl)
     {
         if ((nl = strchr(line, '\n')))
@@ -433,6 +436,21 @@ static void ParseCatalog(char *text)
         if (!strncmp(line, "base ", 5))
         {
             snprintf(mcore.catbase, sizeof(mcore.catbase), "%s", line + 5);
+            continue;
+        }
+        if (!strncmp(line, "archive ", 8))
+        {
+            /* archive <name> <url> */
+            char *name = line + 8, *url = strchr(name, ' ');
+
+            if (url && mcore.numarc < MC_MAX_ARCHIVES)
+            {
+                struct CatArchive *a = &mcore.arc[mcore.numarc++];
+
+                *url++ = 0;
+                snprintf(a->name, sizeof(a->name), "%s", name);
+                snprintf(a->url, sizeof(a->url), "%s", url);
+            }
             continue;
         }
         e = &mcore.cat[mcore.numcat];
@@ -458,12 +476,15 @@ LONG mc_LoadCatalog(char *error, LONG len)
     BPTR fh;
 
     error[0] = 0;
+    const char *catalog = mcore.source == MC_SRC_WEB
+                          ? mcore.settings.webcatalog : mcore.settings.catalog;
+
     if (!(text = AllocVec(MAX_CATTEXT, MEMF_ANY)))
         return UPD_FAILED;
-    if (strncmp(mcore.settings.catalog, "https://", 8))
+    if (strncmp(catalog, "https://", 8))
     {
         /* a file (for testing a catalog before it is published) */
-        if ((fh = Open((CONST_STRPTR)mcore.settings.catalog, MODE_OLDFILE)))
+        if ((fh = Open((CONST_STRPTR)catalog, MODE_OLDFILE)))
         {
             got = Read(fh, text, MAX_CATTEXT - 1);
             Close(fh);
@@ -479,7 +500,7 @@ LONG mc_LoadCatalog(char *error, LONG len)
     }
     else
     {
-        got = net_GetMem(&net, mcore.settings.catalog, text, MAX_CATTEXT);
+        got = net_GetMem(&net, catalog, text, MAX_CATTEXT);
         if (got < 0)
             snprintf(error, len, "%s", net.error);
         net_Close(&net);
@@ -487,6 +508,7 @@ LONG mc_LoadCatalog(char *error, LONG len)
     if (got >= 0)
     {
         text[got] = 0;
+        mc_DeleteArchives();        /* of the list loaded before */
         ParseCatalog(text);
     }
     FreeVec(text);
@@ -536,10 +558,89 @@ BOOL mc_LocalCopy(const struct CatEntry *e, char *path, LONG len)
     return e->bytes > 0 && SizeOf(path) == e->bytes;
 }
 
+/* the archive of "@<name>:<member>" and the member, NULL if none */
+static const struct CatArchive *ArchiveOf(const char *path,
+                                          const char **member)
+{
+    const char *colon = strchr(path, ':');
+    LONG i, n;
+
+    if (path[0] != '@' || !colon)
+        return NULL;
+    n = colon - path - 1;
+    for (i = 0; i < mcore.numarc; i++)
+        if ((LONG)strlen(mcore.arc[i].name) == n &&
+            !strncmp(mcore.arc[i].name, path + 1, n))
+        {
+            *member = colon + 1;
+            return &mcore.arc[i];
+        }
+    return NULL;
+}
+
+/* T:AATextFonts/<file name of the archive's url> */
+static void ArchivePath(const struct CatArchive *a, char *buf, LONG len)
+{
+    snprintf(buf, len, "%s", DL_DIR);
+    AddPart((STRPTR)buf, FilePart((CONST_STRPTR)a->url), len);
+}
+
+void mc_DeleteArchives(void)
+{
+    char path[256];
+    LONG i;
+
+    for (i = 0; i < mcore.numarc; i++)
+    {
+        ArchivePath(&mcore.arc[i], path, sizeof(path));
+        DeleteFile((CONST_STRPTR)path);
+    }
+}
+
+/*
+ * e from its archive: downloaded once into T:AATextFonts, the file
+ * taken out to path. An archive there already that does not give the
+ * file (cut short before) is downloaded once again.
+ */
+static BOOL FetchFromArchive(struct AANet *net, const struct CatEntry *e,
+                             const struct CatArchive *a, const char *member,
+                             const char *path)
+{
+    static char apath[256];
+    LONG try;
+
+    ArchivePath(a, apath, sizeof(apath));
+    for (try = 0; try < 2; try++)
+    {
+        BPTR l = Lock((CONST_STRPTR)apath, ACCESS_READ);
+
+        if (l)
+            UnLock(l);
+        else if (!net_GetFile(net, a->url, apath))
+            return FALSE;
+        else
+            try = 1;                    /* fresh: no second download */
+        if (arc_Extract(apath, member, path, net->error,
+                        sizeof(net->error)))
+        {
+            if (e->bytes <= 0 || SizeOf(path) == e->bytes)
+                return TRUE;
+            DeleteFile((CONST_STRPTR)path);
+            snprintf(net->error, sizeof(net->error),
+                     "not the expected file (%ld bytes)", (long)e->bytes);
+        }
+        if (try == 0)
+            DeleteFile((CONST_STRPTR)apath);
+    }
+    return FALSE;
+}
+
 BOOL mc_Fetch(struct AANet *net, const struct CatEntry *e, char *path,
               LONG len)
 {
     static char url[300];
+    const struct CatArchive *a;
+    const char *member;
     BPTR l;
 
     if (mc_LocalCopy(e, path, len))
@@ -548,6 +649,8 @@ BOOL mc_Fetch(struct AANet *net, const struct CatEntry *e, char *path,
         l = CreateDir((CONST_STRPTR)DL_DIR);
     if (l)
         UnLock(l);
+    if ((a = ArchiveOf(e->path, &member)))
+        return FetchFromArchive(net, e, a, member, path);
     if (!strncmp(e->path, "https://", 8))
         snprintf(url, sizeof(url), "%s", e->path);
     else

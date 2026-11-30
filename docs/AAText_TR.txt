@@ -318,6 +318,15 @@ böylece Türkçe ve diğer harfler ENV:ftcodepage olmadan çalışır.
                  seçiliyse önizleme boş kalır. "İndir ve kur" dosyaları T:AATextFonts'a indirip Kur sekmesindeki
                  gibi kurar (karakter seti, motor, boyutlar, "yerine
                  yaz"). Çalışan bir TCP/IP yığını ve AmiSSL 5 gerekir.
+                 "Kaynak" ile "Web fontları"na geçilir: Google Fonts'ta
+                 olmayan ücretsiz fontlar, kendi projelerinin GitHub
+                 sayfalarından indirilir (liste: fonts/webfonts.txt):
+                 DejaVu Sans/Serif/Mono, Liberation Sans/Serif/Mono
+                 (Arial, Times New Roman ve Courier New ile aynı
+                 genişlikte), Microsoft'un Selawik'i (Segoe UI ile aynı
+                 genişlikte) ve Wine'ın Tahoma'sı (LGPL). .zip ya da
+                 .tar.gz arşivindeki fontlarda arşiv bir kez indirilir
+                 ve AATextManager kapanana kadar T:AATextFonts'ta kalır.
   Ayarlar        font dosyalarının kopyalanacağı yerler: .ttf, .otf ve
                  .ttc/.otc için birer dizin (varsayılan FONTS:_ttf/,
                  FONTS:_otf/ ve FONTS:_ttc/;
@@ -590,6 +599,9 @@ Geçmiş
 ------
 
 0.50  (henüz yayınlanmadı)
+      AATextManager, İndir sekmesi: "Kaynak" Google Fonts ya da Web
+      fontları (DejaVu, Liberation, Selawik, Wine Tahoma), kendi
+      projelerinden indirilir; .zip ve .tar.gz arşivleri Amiga'da açılır.
       AATextManager fontları Font tercihlerinde görünecekleri tam
       adlarıyla kurar: ubuntubold yerine "Ubuntu Bold"; Onar sekmesi
       önceden kurulanları yeniden adlandırabilir ("Fontlara tam

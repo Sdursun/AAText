@@ -123,7 +123,7 @@
     S(MSG_SET_SAVEERR,     113, "Cannot write ENV:/ENVARC:AATextManager.prefs.") \
     S(MSG_SET_NOTE,        114, "Directories in FONTS: are written as FONTS:..., others with their volume name.") \
     S(MSG_TAB_DOWNLOAD,    115, "Download") \
-    S(MSG_DL_INFO,         116, "Free fonts (Google Fonts, github.com/google/fonts). Selected files are downloaded to T: and installed.") \
+    S(MSG_DL_INFO,         116, "Free fonts from Google Fonts and other projects. Selected files are downloaded to T: and installed.") \
     S(MSG_DL_FILTER,       117, "Search") \
     S(MSG_DL_LOAD,         118, "_Load list") \
     S(MSG_DL_PREVIEW,      119, "Pre_view") \
@@ -169,6 +169,9 @@
     S(MSG_EMOJIFONT,       159, "%s is a colour emoji font: not installed (no use as an Amiga font).") \
     S(MSG_P_NAME,          160, "new name: %s") \
     S(MSG_CHANGE_NAME,     161, "Give fonts their full names (ubuntubold -> Ubuntu Bold)") \
+    S(MSG_DL_SOURCE,       163, "Source") \
+    S(MSG_DL_SRC_GOOGLE,   164, "Google Fonts") \
+    S(MSG_DL_SRC_WEB,      165, "Web fonts") \
     S(MSG_REPAIR_ASK_NAME, 162, "Repair %ld fonts?\n\nThe original .otag files are kept as .otag.bak.\nRenamed fonts must be chosen again where Font prefs\nor a program use them by their old name.")
 
 #define S(id, n, s) id = n,

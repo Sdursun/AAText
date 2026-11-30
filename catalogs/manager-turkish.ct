@@ -225,7 +225,7 @@ FONTS: içindeki dizinler FONTS:... olarak, diğerleri disk adıyla yazılır.
 MSG_TAB_DOWNLOAD
 İndir
 MSG_DL_INFO
-Ücretsiz fontlar (Google Fonts, github.com/google/fonts). Seçilen dosyalar T:'ye indirilip kurulur.
+Google Fonts'tan ve başka projelerden ücretsiz fontlar. Seçilen dosyalar T:'ye indirilip kurulur.
 MSG_DL_FILTER
 Ara
 MSG_DL_LOAD
@@ -316,5 +316,11 @@ MSG_P_NAME
 yeni ad: %s
 MSG_CHANGE_NAME
 Fontlara tam adlarını ver (ubuntubold -> Ubuntu Bold)
+MSG_DL_SOURCE
+Kaynak
+MSG_DL_SRC_GOOGLE
+Google Fonts
+MSG_DL_SRC_WEB
+Web fontları
 MSG_REPAIR_ASK_NAME
 %ld font onarılsın mı?\n\nAsıl .otag dosyaları .otag.bak olarak saklanır.\nAdı değişen fontlar, Font tercihlerinde ya da onları eski\nadıyla kullanan programlarda yeniden seçilmelidir.

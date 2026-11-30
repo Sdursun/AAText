@@ -325,6 +325,11 @@ MGR_SRCS   := src/manager/main.c src/manager/gui.c src/manager/core.c src/manage
               src/otagfile.c src/otag.c src/charsets.c src/fontscan.c src/fontfile.c \
               src/aaclient.c src/guihelp.c
 MGR_OBJS   := $(patsubst src/%.c,$(BUILDDIR)/mgr/%.o,$(MGR_SRCS)) $(BUILDDIR)/mgr/cgx.o
+# the Download tab's web fonts come in .zip and .tar.gz archives: zlib's
+# inflate (third_party/zlib-1.4, from tools/fetch-libpng.sh)
+MGR_ZLIB_DIR := third_party/zlib-1.4
+MGR_ZLIB   := inflate inftrees inffast zutil adler32 crc32
+MGR_OBJS   += $(BUILDDIR)/mgr/manager/archive.o               $(addprefix $(BUILDDIR)/mgr/zlib/,$(addsuffix .o,$(MGR_ZLIB)))
 
 .PHONY: manager
 manager: $(MGR_TARGET)
@@ -338,7 +343,11 @@ endif
 
 $(BUILDDIR)/mgr/%.o: src/%.c src/*.h src/manager/*.h
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -DAA_USE_AATEXTLIB -Iinclude/freetype2lib -Wno-pointer-sign -c -o $@ $<
+	$(CC) $(CFLAGS) -DAA_USE_AATEXTLIB -Iinclude/freetype2lib -I$(MGR_ZLIB_DIR) -Wno-pointer-sign -c -o $@ $<
+
+$(BUILDDIR)/mgr/zlib/%.o: $(MGR_ZLIB_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(ARCHFLAGS) -O2 -fomit-frame-pointer -I$(MGR_ZLIB_DIR) -c -o $@ $<
 
 # AATextManager for MUI 3.8: the same program with gui.c from manager_mui
 MGRMUI_TARGET := $(BUILDDIR)/AATextManager_MUI

@@ -38,8 +38,20 @@ struct CatEntry
     char licence[8];
     char size[12];          /* "331 KB" */
     LONG bytes;
-    char path[120];         /* relative to catbase, or an https:// url */
+    char path[120];         /* relative to catbase, an https:// url, or
+                               "@<archive>:<path in it>" */
 };
+
+/* an archive of the catalog ("archive <name> <url>" lines) */
+struct CatArchive
+{
+    char name[16];
+    char url[240];
+};
+#define MC_MAX_ARCHIVES 8
+
+/* the Download tab's sources */
+enum { MC_SRC_GOOGLE, MC_SRC_WEB, MC_NUM_SOURCES };
 
 struct ManagerCore
 {
@@ -55,6 +67,10 @@ struct ManagerCore
     LONG *shown;                    /* list row -> cat index */
     LONG numshown;
     char catbase[128];
+    struct CatArchive arc[MC_MAX_ARCHIVES];
+    LONG numarc;
+    LONG source;                    /* MC_SRC_*: which list mc_LoadCatalog
+                                       loads */
     struct MgrSettings settings;
 };
 
@@ -133,10 +149,14 @@ BOOL mc_WriteReport(const char *path);
 /* ---- Download ---- */
 
 /*
- * Load the catalog (settings.catalog, a file or https://). 0 when done;
- * else UPD_NONET, UPD_NOSSL, or UPD_FAILED with the reason in error.
+ * Load the catalog of mcore.source (settings.catalog or webcatalog, a
+ * file or https://). 0 when done; else UPD_NONET, UPD_NOSSL, or
+ * UPD_FAILED with the reason in error.
  */
 LONG mc_LoadCatalog(char *error, LONG len);
+
+/* Delete the archives mc_Fetch() downloaded (T:AATextFonts) */
+void mc_DeleteArchives(void);
 
 /* shown/numshown: the entries whose family contains filter (any case) */
 void mc_Filter(const char *filter);
@@ -146,7 +166,8 @@ BOOL mc_LocalCopy(const struct CatEntry *e, char *path, LONG len);
 
 /*
  * Make sure e is in T:AATextFonts (downloads it unless it is there
- * complete); FALSE with the reason in net->error.
+ * complete; from an archive: the archive once, then the file out of
+ * it); FALSE with the reason in net->error.
  */
 BOOL mc_Fetch(struct AANet *net, const struct CatEntry *e, char *path,
               LONG len);

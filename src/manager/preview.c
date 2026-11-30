@@ -432,11 +432,15 @@ BOOL pv_Render(struct Screen *scr, const char *path, LONG facenum,
                 /* one colour as in AAText: hinted for it, rendered grey
                    (AddGlyph cuts it at 50%); FT_LOAD_RENDER would give
                    a 1 bit bitmap with this target */
+                /* no embedded bitmaps (Wine Tahoma has 1 bit strikes):
+                   AAText draws the outlines, its FreeType has no sbits */
                 if (antialias ?
                         FT_Load_Char(face, c, FT_LOAD_RENDER |
-                                     FT_LOAD_TARGET_LIGHT) :
+                                     FT_LOAD_TARGET_LIGHT |
+                                     FT_LOAD_NO_BITMAP) :
                         (FT_Load_Char(face, c, FT_LOAD_TARGET_MONO |
-                                      FT_LOAD_FORCE_AUTOHINT) ||
+                                      FT_LOAD_FORCE_AUTOHINT |
+                                      FT_LOAD_NO_BITMAP) ||
                          FT_Render_Glyph(face->glyph, FT_RENDER_MODE_NORMAL)))
                     continue;
                 AddGlyph(lcd ? cov3 : cov, face->glyph, x, y);

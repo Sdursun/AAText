@@ -87,7 +87,7 @@ enum
     GID_CHECK, GID_REPAIRLIST, GID_CHANGEENGINE, GID_CHANGECHARSET, GID_CHANGENAME, GID_REPAIR,
     GID_DSCAN, GID_DSCANSUM, GID_DFONTLIST, GID_DDETAIL1, GID_DDETAIL2,
     GID_DDETAIL3, GID_DDETAIL4, GID_DDETAIL5, GID_DADVICE, GID_DDELETE, GID_DREPORT,
-    GID_DLFILTER, GID_DLLOAD, GID_DLLIST, GID_DLPREVIEWBOX, GID_DLAA,
+    GID_DLFILTER, GID_DLSOURCE, GID_DLLOAD, GID_DLLIST, GID_DLPREVIEWBOX, GID_DLAA,
     GID_DLINSTALL,
     GID_TTFDIR, GID_TTFPICK, GID_OTFDIR, GID_OTFPICK, GID_TTCDIR,
     GID_TTCPICK, GID_DEFCHARSET, GID_SAVESET,
@@ -99,7 +99,7 @@ enum
 static struct Gadget *gads[GID_COUNT];
 static Object *winobj, *pages;
 static struct Window *win;
-static struct List pvsplist, dlsplist;
+static struct List pvsplist, dlsplist, dlsrclist;
 static struct List tablist, charsetlist, defcharsetlist, enginelist, filelb, repairlb,
                    diaglb, dllb;
 static char statustext[200];
@@ -613,6 +613,8 @@ static void FreeLists(void)
     while ((n = RemHead(&enginelist)))
         FreeChooserNode(n);
     while ((n = RemHead(&pvsplist)))
+        FreeChooserNode(n);
+    while ((n = RemHead(&dlsrclist)))
         FreeChooserNode(n);
     while ((n = RemHead(&dlsplist)))
         FreeChooserNode(n);
@@ -1385,6 +1387,16 @@ static Object *DownloadPage(void)
         CHILD_WeightedHeight, 0,
 
         LAYOUT_AddChild, HLayoutObject,
+            LAYOUT_AddChild, gads[GID_DLSOURCE] = (struct Gadget *)ChooserObject,
+                GA_ID, GID_DLSOURCE, GA_RelVerify, TRUE,
+                CHOOSER_PopUp, TRUE,
+                CHOOSER_Labels, (ULONG)&dlsrclist,
+                CHOOSER_Selected, mcore.source,
+            End,
+            CHILD_WeightedWidth, 0,
+            CHILD_Label, LabelObject,
+                LABEL_Text, (ULONG)GetString(MSG_DL_SOURCE),
+            End,
             LAYOUT_AddChild, gads[GID_DLFILTER] = (struct Gadget *)StringObject,
                 GA_ID, GID_DLFILTER, GA_RelVerify, TRUE, GA_TabCycle, TRUE,
                 STRINGA_MaxChars, 39,
@@ -1683,6 +1695,8 @@ static BOOL OpenWin(struct Screen *scr, LONG charset)
         AddChoice(&pvsplist, GetString(MSG_PV_SP_OFF + i));
         AddChoice(&dlsplist, GetString(MSG_PV_SP_OFF + i));
     }
+    AddChoice(&dlsrclist, GetString(MSG_DL_SRC_GOOGLE));
+    AddChoice(&dlsrclist, GetString(MSG_DL_SRC_WEB));
 
     winobj = WindowObject,
         WA_Title, (ULONG)GetString(MSG_TITLE),
@@ -1774,6 +1788,14 @@ static void Action(ULONG id)
         case GID_TTCPICK:   PickDir(MGR_DIR_TTC); break;
         case GID_SAVESET:   SaveSettings(); break;
         case GID_DLLOAD:    LoadCatalog();  break;
+        case GID_DLSOURCE:
+            /* the other list: the one shown goes, the new one loads */
+            mcore.source = GetGad(GID_DLSOURCE, CHOOSER_Selected);
+            mcore.numcat = 0;
+            ShowCatalog();
+            DlPreview();
+            LoadCatalog();
+            break;
         case GID_DLFILTER:  ShowCatalog();  break;
         case GID_DLLIST:    DlPreview();    break;
         case GID_PVAA:
@@ -1840,6 +1862,7 @@ int mgr_RunGUI(const char *language)
     NewList(&enginelist);
     NewList(&pvsplist);
     NewList(&dlsplist);
+    NewList(&dlsrclist);
     NewList(&filelb);
     NewList(&repairlb);
     NewList(&diaglb);

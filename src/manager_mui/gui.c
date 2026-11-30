@@ -57,7 +57,7 @@ enum
     GID_CHECK, GID_REPAIRLIST, GID_CHANGEENGINE, GID_CHANGECHARSET,
     GID_CHANGENAME, GID_REPAIR,
     GID_DSCAN, GID_DFONTLIST, GID_DDELETE, GID_DREPORT,
-    GID_DLFILTER, GID_DLLOAD, GID_DLLIST, GID_DLAA, GID_DLSP, GID_DLINSTALL,
+    GID_DLFILTER, GID_DLSOURCE, GID_DLLOAD, GID_DLLIST, GID_DLAA, GID_DLSP, GID_DLINSTALL,
     GID_TTFPICK, GID_OTFPICK, GID_TTCPICK, GID_DEFCHARSET, GID_SAVESET,
     GID_COUNT
 };
@@ -610,6 +610,7 @@ static void Install(void)
 static BOOL pvaa = TRUE;
 static UBYTE pvsp = PV_SUBPIXEL_OFF;
 static const char *spnames[4];
+static const char *srcnames[MC_NUM_SOURCES + 1];
 
 static Object *AAOptions(LONG aaid, LONG spid)
 {
@@ -1303,6 +1304,8 @@ static Object *DownloadPage(void)
     return VGroup,
         Child, InfoText(GetString(MSG_DL_INFO)),
         Child, HGroup,
+            Child, MkLabel(MSG_DL_SOURCE, MUIO_Label_DoubleFrame),
+            Child, MkCycle(MSG_DL_SOURCE, GID_DLSOURCE, srcnames, mcore.source),
             Child, MkLabel(MSG_DL_FILTER, MUIO_Label_DoubleFrame),
             Child, obj[GID_DLFILTER] = StringObject,
                 StringFrame,
@@ -1544,6 +1547,8 @@ static BOOL OpenWin(LONG charset)
         charsets[i] = GetString(charset_msg[i]);
     for (i = 0; i < 3; i++)
         spnames[i] = GetString(MSG_PV_SP_OFF + i);
+    srcnames[MC_SRC_GOOGLE] = GetString(MSG_DL_SRC_GOOGLE);
+    srcnames[MC_SRC_WEB] = GetString(MSG_DL_SRC_WEB);
 
     app = ApplicationObject,
         MUIA_Application_Title, (ULONG)"AATextManager",
@@ -1601,6 +1606,8 @@ static BOOL OpenWin(LONG charset)
     Notify(obj[GID_DLAA], MUIA_Selected, MUIV_EveryTime, GID_DLAA);
     Notify(obj[GID_PVSP], MUIA_Cycle_Active, MUIV_EveryTime, GID_PVSP);
     Notify(obj[GID_DLSP], MUIA_Cycle_Active, MUIV_EveryTime, GID_DLSP);
+    Notify(obj[GID_DLSOURCE], MUIA_Cycle_Active, MUIV_EveryTime,
+           GID_DLSOURCE);
     Notify(filelist, MUIA_List_Active, MUIV_EveryTime, GID_FILES);
     Notify(dfontlist, MUIA_List_Active, MUIV_EveryTime, GID_DFONTLIST);
     Notify(dllist, MUIA_List_Active, MUIV_EveryTime, GID_DLLIST);
@@ -1638,6 +1645,14 @@ static void Action(ULONG id)
         case GID_TTCPICK:   PickDir(MGR_DIR_TTC); break;
         case GID_SAVESET:   SaveSettings(); break;
         case GID_DLLOAD:    LoadCatalog();  break;
+        case GID_DLSOURCE:
+            /* the other list: the one shown goes, the new one loads */
+            mcore.source = Get(obj[GID_DLSOURCE], MUIA_Cycle_Active);
+            mcore.numcat = 0;
+            ShowCatalog();
+            DlPreview();
+            LoadCatalog();
+            break;
         case GID_DLFILTER:  ShowCatalog();  break;
         case GID_DLLIST:    DlPreview();    break;
         case GID_DLINSTALL: DlInstall();    break;

@@ -308,6 +308,15 @@ ENV:ftcodepage.
                  to T:AATextFonts and installs them like the Install
                  tab (character set, engine, sizes, "replace"). Needs
                  a running TCP/IP stack and AmiSSL 5.
+                 "Source" switches to "Web fonts": free fonts that are
+                 not in Google Fonts, downloaded from their own
+                 projects on GitHub (list: fonts/webfonts.txt): DejaVu
+                 Sans/Serif/Mono, Liberation Sans/Serif/Mono (the
+                 widths of Arial, Times New Roman and Courier New),
+                 Microsoft's Selawik (the widths of Segoe UI) and Wine's
+                 Tahoma (LGPL). Fonts in a .zip or .tar.gz archive: the
+                 archive is downloaded once and kept in T:AATextFonts
+                 until AATextManager quits.
   Settings tab   where font files are copied, one directory each for
                  .ttf, .otf and .ttc/.otc (default FONTS:_ttf/,
                  FONTS:_otf/ and FONTS:_ttc/;
@@ -571,6 +580,9 @@ History
 -------
 
 0.50  (not released yet)
+      AATextManager, Download tab: "Source" Google Fonts or Web fonts
+      (DejaVu, Liberation, Selawik, Wine Tahoma), downloaded from their
+      projects; .zip and .tar.gz archives are unpacked on the Amiga.
       AATextManager installs fonts under their full names, as Font
       prefs shows them: "Ubuntu Bold" instead of ubuntubold; its Repair
       tab can rename fonts installed before ("Give fonts their full

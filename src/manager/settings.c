@@ -23,6 +23,7 @@ void mgr_DefaultSettings(struct MgrSettings *s)
     strcpy(s->dir[MGR_DIR_TTC], MGR_DIR_TTC_DEFAULT);
     s->charset = AA_CHARSET_LATIN1;
     strcpy(s->catalog, MGR_CATALOG_URL);
+    strcpy(s->webcatalog, MGR_WEBCATALOG_URL);
 }
 
 static const char *const dirkeys[MGR_NUM_DIRS] = { "ttfdir", "otfdir", "ttcdir" };
@@ -60,6 +61,9 @@ static void ParseLine(struct MgrSettings *s, char *line)
     if (Stricmp((CONST_STRPTR)key, (CONST_STRPTR)"catalog") == 0 &&
         n < MGR_DIR_LEN)
         strcpy(s->catalog, val);
+    if (Stricmp((CONST_STRPTR)key, (CONST_STRPTR)"webcatalog") == 0 &&
+        n < MGR_DIR_LEN)
+        strcpy(s->webcatalog, val);
     if (Stricmp((CONST_STRPTR)key, (CONST_STRPTR)"charset") == 0)
         for (i = 0; i < AA_NUM_CHARSETS; i++)
             if (Stricmp((CONST_STRPTR)val,
@@ -111,6 +115,9 @@ static BOOL SaveTo(const struct MgrSettings *s, const char *path)
             ok = FALSE;
     if (strcmp(s->catalog, MGR_CATALOG_URL) &&
         FPrintf(fh, (CONST_STRPTR)"catalog %s\n", (ULONG)s->catalog) < 0)
+        ok = FALSE;
+    if (strcmp(s->webcatalog, MGR_WEBCATALOG_URL) &&
+        FPrintf(fh, (CONST_STRPTR)"webcatalog %s\n", (ULONG)s->webcatalog) < 0)
         ok = FALSE;
     if (FPrintf(fh, (CONST_STRPTR)"charset %s\n",
                 (ULONG)aa_CharsetNames[s->charset < AA_NUM_CHARSETS ?
