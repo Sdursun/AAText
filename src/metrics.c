@@ -49,8 +49,9 @@
  *       in those units too.
  *
  *   2026-11-30  Serkan Dursun
- *     - TextFit() rounds the ink edges in thirds of a pixel, so a string
- *       fits the width TextLength() reports.
+ *     - TextFit() rounds the ink edges in thirds of a pixel and does not
+ *       count one pixel of ink left of the pen, so a string fits the
+ *       width TextLength() reports.
  */
 
 #include <exec/types.h>
@@ -223,7 +224,11 @@ ULONG aa_MFit(const struct AAMetricsCtx *m, CONST_STRPTR s, LONG len,
             newminx = minx < te->te_Extent.MinX ? minx : te->te_Extent.MinX;
             newmaxx = maxx > te->te_Extent.MaxX ? maxx : te->te_Extent.MaxX;
 
-            if (newmaxx - newminx + 1 > bitwidth)
+            /* one pixel of ink left of the pen (the "A" of Arial) is not
+               counted: a gadget sizes its label with TextLength() and
+               the pixel falls into its margin, while TextFit() would cut
+               the last letter for it */
+            if (newmaxx - (newminx == -1 ? 0 : newminx) + 1 > bitwidth)
                 break;
             if (cte && (cte->te_Extent.MinX > newminx ||
                         cte->te_Extent.MaxX < newmaxx ||
