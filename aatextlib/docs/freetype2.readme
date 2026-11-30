@@ -51,8 +51,10 @@ What the engine does better than freetype2.library 1.3
   CC-BY 4.0) and Tools/ft2emoji, a window that shows them all.
 - New in 2.15.0.1: PNG colour emoji (CBDT/sbix: Noto Color Emoji, Apple
   Color Emoji) with libpng 1.6.59 and zlib 1.4, at the font's own bitmap
-  sizes (programs scale them; see freetype2_SDK.txt). Tools/ft2png loads
-  and times them. Version strings are now 2.15.0.<build>.
+  sizes (programs scale them; see freetype2_SDK.txt). Included: Noto
+  Color Emoji and OpenMoji (PNG emoji fonts) and Tools/ft2pngemoji, a
+  window that shows them scaled to 16-64 pixels; Tools/ft2png loads and
+  times them. Version strings are now 2.15.0.<build>.
 
 Installation
   Copy LIBS:freetype2.library LIBS:freetype2.library.bak
@@ -89,10 +91,16 @@ Tools
   ft2info    library/FreeType version, font names, text as ASCII art
   ft2bullet  the font engine as diskfont.library uses it
   ft2dfont   a font through diskfont.library, drawn in a window
+  ft2pngemoji every emoji of a PNG font (CBDT/sbix), scaled, page by page
   ft2png     PNG colour emoji (CBDT/sbix fonts): load, time, scale
 
 Fonts/Twemoji.Mozilla.ttf: Twemoji art by Twitter, Inc. and others,
 CC-BY 4.0; font by Mozilla, Apache 2.0 (Fonts/Twemoji.Mozilla.LICENSE.txt).
+Fonts/NotoColorEmoji.ttf: Noto Color Emoji by Google, SIL Open Font
+License 1.1 (Fonts/NotoColorEmoji.LICENSE.txt).
+Fonts/OpenMoji-color-cbdt.ttf: OpenMoji 17.0.0 - the open-source emoji
+and icon project, HfG Schwaebisch Gmuend, CC BY-SA 4.0
+(Fonts/OpenMoji.LICENSE.txt). Both unchanged.
 
 License: FreeType License (FTL.txt) for FreeType, MIT for the library
 around it (LICENSE.txt). Portions of this software are copyright (C) 2026

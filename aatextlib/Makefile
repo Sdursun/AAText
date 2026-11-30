@@ -147,7 +147,7 @@ clean:
 
 TESTS := $(BUILDDIR)/tests/ft2info $(BUILDDIR)/tests/ft2bullet $(BUILDDIR)/tests/ft2dfont \
          $(BUILDDIR)/tests/ft2color $(BUILDDIR)/tests/ft2emoji \
-         $(BUILDDIR)/tests/ft2png
+         $(BUILDDIR)/tests/ft2png $(BUILDDIR)/tests/ft2pngemoji
 
 test: $(TESTS)
 
@@ -158,16 +158,19 @@ $(BUILDDIR)/tests/%: tests/%.c $(GEN_HDRS) | $(BUILDDIR)/tests
 #
 # dist/freetype2.lha and dist/freetype2.readme:
 #   freetype2/Libs        the library (68020, 68060, debug)
-#   freetype2/Tools       ft2emoji (emoji window), ft2color, ft2info, ft2bullet,
-#                         ft2dfont
-#   freetype2/Fonts       Twemoji Mozilla (COLR emoji font, CC-BY 4.0) and its
-#                         license: sh ../tools/fetch-twemoji.sh
+#   freetype2/Tools       ft2emoji and ft2pngemoji (emoji windows), ft2color,
+#                         ft2png, ft2info, ft2bullet, ft2dfont
+#   freetype2/Fonts       Twemoji Mozilla (COLR, CC-BY 4.0):
+#                         sh ../tools/fetch-twemoji.sh; Noto Color Emoji (CBDT,
+#                         OFL 1.1) and OpenMoji (CBDT, CC BY-SA 4.0):
+#                         sh ../tools/fetch-pngemoji.sh; each with its license
 #   freetype2/Developer   headers, SDK documents, Examples (the tools' source)
 
-PKG     := freetype2
-DISTDIR := dist/$(PKG)
-DEV     := $(DISTDIR)/Developer
-TWEMOJI := ../third_party/twemoji
+PKG      := freetype2
+DISTDIR  := dist/$(PKG)
+DEV      := $(DISTDIR)/Developer
+TWEMOJI  := ../third_party/twemoji
+PNGEMOJI := ../third_party/pngemoji
 
 # one build number for the three libraries; they are linked again so all
 # carry it
@@ -183,6 +186,9 @@ dist:
 	mkdir -p $(DISTDIR)/Libs $(DISTDIR)/Tools $(DISTDIR)/Fonts $(DEV)/Examples
 	cp $(TWEMOJI)/Twemoji.Mozilla.ttf $(DISTDIR)/Fonts/
 	cp $(TWEMOJI)/LICENSE.md $(DISTDIR)/Fonts/Twemoji.Mozilla.LICENSE.txt
+	cp $(PNGEMOJI)/NotoColorEmoji.ttf $(PNGEMOJI)/NotoColorEmoji.LICENSE.txt \
+		$(PNGEMOJI)/OpenMoji-color-cbdt.ttf $(PNGEMOJI)/OpenMoji.LICENSE.txt \
+		$(DISTDIR)/Fonts/
 	cp build/68020/freetype2.library $(DISTDIR)/Libs/freetype2.library
 	cp build/68060/freetype2.library $(DISTDIR)/Libs/freetype2.library.060
 	cp build/68020-debug/freetype2.library $(DISTDIR)/Libs/freetype2.library.debug

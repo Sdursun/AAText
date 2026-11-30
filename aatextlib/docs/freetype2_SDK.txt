@@ -18,6 +18,8 @@ Contents of Developer/
   Examples/ft2color.c   colour emoji from a COLR font, in a window
   Examples/ft2png.c     colour bitmap emoji (CBDT/sbix): loads and times
                         them, scales them down
+  Examples/ft2pngemoji.c  all emoji of a PNG emoji font, scaled, in a
+                        GadTools window (strike choice, scaling, blending)
   Examples/ft2info.c    versions, font names, text as ASCII art
   Examples/ft2bullet.c  the font engine as diskfont.library drives it
   Examples/ft2dfont.c   a font through diskfont.library, Text() and its
@@ -184,7 +186,9 @@ strike, load, then scale the BGRA bitmap to your text size yourself:
          Noto Color Emoji (one strike, 109 ppem) */
   }
 
-Examples/ft2png.c does this with a simple box filter. Measured on an
+Fonts/NotoColorEmoji.ttf (one strike, 136x128) and
+Fonts/OpenMoji-color-cbdt.ttf (128x128) of the archive are such fonts.
+Examples/ft2png.c and Examples/ft2pngemoji.c do this with a box filter. Measured on an
 A1200 with PiStorm (Emu68, 68040), font file in RAM:, per glyph:
 
   Noto Color Emoji (136x128)       decode 2.75 ms, scale to 16 px 0.3 ms

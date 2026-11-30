@@ -143,6 +143,21 @@ Fonts/Twemoji.Mozilla.LICENSE.txt. To install it for other programs:
 
   Copy Fonts/Twemoji.Mozilla.ttf FONTS:
 
+PNG emoji fonts in Fonts/ (both unchanged, see their license files):
+
+  NotoColorEmoji.ttf        Noto Color Emoji by Google (CBDT, one size:
+                            136x128 pixels, 10.7 MB), SIL Open Font
+                            License 1.1 (NotoColorEmoji.LICENSE.txt)
+  OpenMoji-color-cbdt.ttf   OpenMoji 17.0.0 - the open-source emoji and
+                            icon project, HfG Schwaebisch Gmuend (CBDT,
+                            128x128 pixels, 6.7 MB), CC BY-SA 4.0
+                            (https://creativecommons.org/licenses/by-sa/4.0/,
+                            OpenMoji.LICENSE.txt); https://openmoji.org
+
+Start Tools/ft2pngemoji to see them. A PNG emoji costs about 2.5 ms on
+a PiStorm (68040 class) and must be scaled to the text size by the
+program; keep it in RAM: or a cache for speed.
+
 AAText and other programs that draw with Text() cannot show emoji:
 Text() takes 8-bit characters.
 
@@ -164,6 +179,19 @@ Tools
       left/right turn the pages, the cycle gadget sets the size, Esc
       quits. Without FONT it uses Twemoji.Mozilla.ttf from ../Fonts
       (as in the archive), the program's drawer or FONTS:
+
+  Tools/ft2pngemoji [FONT <font file>] [SIZE <pixels>]
+      all emoji of a PNG emoji font (CBDT/sbix: Noto Color Emoji,
+      OpenMoji) in a window (RTG screen), scaled to 16, 24, 32, 48 or
+      64 pixels, page by page, with the time each page took. Keys and
+      gadgets as in ft2emoji. Without FONT it uses NotoColorEmoji.ttf,
+      else OpenMoji-color-cbdt.ttf, from ../Fonts, the program's drawer,
+      FONTS: or FONTS:_ttf.
+
+  Tools/ft2png FONT <font file> [FIRST 1F600] [COUNT 80] [PX 16]
+      loads COUNT PNG emoji with FT_LOAD_COLOR and prints the strikes,
+      the time per glyph for decoding and for scaling to PX pixels, and
+      the free memory before and after
 
   Tools/ft2color FONT <font file> [SIZE 48] [CODES 1F600,2764,...] [WAIT 10]
       colour glyphs of a COLR font (emoji) in a window on an RTG screen,
