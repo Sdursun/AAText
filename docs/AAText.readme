@@ -2,7 +2,7 @@ Short:        Antialiased TrueType text, AmigaOS 3.x
 Author:       Serkan Dursun
 Uploader:     Serkan Dursun <blasterreal@gmail.com>
 Type:         util/wb
-Version:      0.48
+Version:      0.49
 Replaces:     util/wb/AAText.lha
 Architecture: m68k-amigaos >= 3.1.0
 Distribution: Aminet
@@ -68,6 +68,11 @@ tested yet; the ReAction GUIs need 3.2, use the MUI ones there.
 Please report your results: https://github.com/Sdursun/AAText/issues
 
 Changes since 0.34
+- 0.49: colour emoji fonts (Noto Color Emoji, OpenMoji, Twemoji) are
+  left to the system and not installed by AATextManager; new
+  freetype2.library 2.15.0.x (clean build, PNG emoji for programs, its
+  engine refuses emoji fonts); Install-AAText compares the whole
+  freetype2.library version and never installs an older build.
 - 0.48: the background under JAM1 text can be read straight from the
   screen memory instead of with ReadPixelArray() (directread
   auto|on|off, AATextPrefs: Advanced, "Read screen"). "auto" measures

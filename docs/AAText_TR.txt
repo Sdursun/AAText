@@ -576,10 +576,15 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
-0.49  (henüz yayınlanmadı)
+0.49  (30.11.2026)
       Renkli emoji fontlarında (Noto Color Emoji, OpenMoji, Twemoji
       Mozilla) harf yoktur: AAText bunları çöp çizmek yerine sisteme
       bırakır, AATextManager da bunları kurmaz.
+      Yeni freetype2.library 2.15.0.x: güncel derleyiciyle temiz
+      derleme, programlar için PNG renkli emoji (libpng, zlib); font
+      motoru renkli emoji fontlarını reddeder.
+      Install-AAText freetype2.library'nin sürümünü tam numarasıyla
+      karşılaştırır (2.15 < 2.15.0.5): eskiyi değiştirir, yeniyi korur.
 
 0.48  (26.11.2026)
       Yeni ayar "directread auto|on|off": JAM1 yazının altındaki

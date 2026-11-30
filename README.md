@@ -60,13 +60,21 @@ and MUI programs — everything that draws text through `graphics.library`.
 
 Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
 
-## Changes since 0.48 (not released yet)
+## Changes in 0.49
 
 - **Colour emoji fonts are left alone.** Emoji fonts (Noto Color Emoji,
   OpenMoji, Twemoji Mozilla) have no letters to draw text with. AAText now
   leaves them to the system instead of drawing garbage, and AATextManager
   does not install them as Amiga fonts ("a colour emoji font"). Programs
   that use freetype2.library directly can still draw them.
+- **New freetype2.library 2.15.0.x.** Built cleanly with the current
+  compiler, with PNG colour emoji for programs
+  (CBDT/sbix, libpng and zlib; their licences are in the archive). Its
+  font engine now refuses colour emoji fonts instead of giving glyphs of
+  the wrong size. Version strings are 2.15.0.<build>.
+- **Installer:** Install-AAText compares the whole version number of
+  freetype2.library (2.15 < 2.15.0.5 < 2.15.0.8), so an update replaces an
+  older build and never replaces a newer one with an older one.
 
 ## Changes in 0.48
 
@@ -252,13 +260,21 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
 
 - Bitmap fontlara ve paletli (AGA) ekranlara dokunmaz.
 
-**0.48'den sonraki değişiklikler (henüz yayınlanmadı):**
+**0.49'daki değişiklikler:**
 
 - **Renkli emoji fontlarına dokunulmaz.** Emoji fontlarında (Noto Color
   Emoji, OpenMoji, Twemoji Mozilla) yazı yazacak harf yoktur. AAText artık
   bunları çöp çizmek yerine sisteme bırakır, AATextManager da bunları Amiga
   fontu olarak kurmaz ("renkli bir emoji fontu"). freetype2.library'yi
   doğrudan kullanan programlar onları yine çizebilir.
+- **Yeni freetype2.library 2.15.0.x.** Güncel derleyiciyle temiz derlendi;
+  programlar için PNG renkli emoji desteği var (CBDT/sbix, libpng ve zlib;
+  lisansları arşivde). Font motoru artık renkli
+  emoji fontlarını yanlış boyutta glif vermek yerine reddeder. Sürüm
+  yazıları 2.15.0.<derleme> biçimindedir.
+- **Kurulum:** Install-AAText freetype2.library'nin sürümünü tam numarasıyla
+  karşılaştırır (2.15 < 2.15.0.5 < 2.15.0.8): güncelleme eski derlemeyi
+  değiştirir, yenisinin üzerine asla eskisini kurmaz.
 
 **0.48'deki değişiklikler:**
 

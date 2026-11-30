@@ -28,7 +28,8 @@
 
 #define MAX_PARTS 6
 
-static const char Version[] = "$VER: CompareVersion 1.0 (30.11.2026)";
+const char Version[] __attribute__((used)) =
+    "$VER: CompareVersion 1.0 (30.11.2026)";
 
 /* the numbers of the file's $VER string; FALSE if none */
 static BOOL ReadVersion(const char *path, LONG *num)
@@ -51,7 +52,9 @@ static BOOL ReadVersion(const char *path, LONG *num)
         {
             UBYTE *p;
 
-            if (memcmp(buf + i, "$VER: ", 6))
+            /* '$' apart: a "$VER: " literal here would come before our
+               own version string and the Version command would take it */
+            if (buf[i] != '$' || memcmp(buf + i + 1, "VER: ", 5))
                 continue;
             if (len - i < 64 && len == keep + 4096)
                 break;              /* may be cut: next block */
@@ -92,7 +95,6 @@ int main(void)
     struct RDArgs *rda;
     const char *result = "newer", *var = "AAText-libcheck";
 
-    (void)Version;
     rda = ReadArgs((CONST_STRPTR)"INSTALLED/A,NEW/A,VAR/K", args, NULL);
     if (!rda)
     {
