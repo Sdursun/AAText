@@ -40,8 +40,10 @@ What the engine does better than freetype2.library 1.3
 - OT_Spec9_Hinter: default, autohinter, none, and new "light".
 - Glyph maps and width lists agree (1.3 measured widths and drew glyphs
   with different hinting).
-- FreeType runs on its own 48 KB stack when the caller has less than
-  32 KB left: no crashes in programs with small stacks.
+- The font engine runs FreeType on its own 48 KB stack when the caller
+  has less than 32 KB left: no crashes in programs with small stacks
+  that use the fonts. Programs that call the FreeType API directly
+  need 32 KB of stack themselves.
 - FREETYPE_PROPERTIES environment variable for FreeType driver settings,
   e.g. SetEnv FREETYPE_PROPERTIES "cff:no-stem-darkening=0".
 - Colour emoji for programs: COLR fonts render in colour with
