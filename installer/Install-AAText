@@ -1,4 +1,4 @@
-; $VER: Install-AAText 1.2 (30.11.2026)
+; $VER: Install-AAText 1.3 (30.11.2026)
 ;
 ; Installer script for AAText (AmigaOS 3.2 SYS:System/Installer).
 ; UTF-8 here; "make dist" converts it to ISO-8859-9 for the package.
@@ -98,14 +98,17 @@
            "\n\nThe files will be updated, your settings are kept."))))
 
 (set #cpu (database "cpu"))
+; WinUAE (its uae.resource is there) often emulates a 68060, but the
+; 68060 build is meant for a real one: the default is the 68020 build
+(set #uae (= 0 (run "C:Version >NIL: uae.resource")))
 (set #build
   (askchoice
-    (prompt (if #tr (cat "Hangi AAText sürümü kurulsun? (işlemci: " #cpu ")")
-                    (cat "Which AAText build should be installed? (processor: " #cpu ")")))
+    (prompt (if #tr (cat "Hangi AAText sürümü kurulsun? (işlemci: " #cpu (if #uae ", WinUAE" "") ")")
+                    (cat "Which AAText build should be installed? (processor: " #cpu (if #uae ", WinUAE" "") ")")))
     (help (if #tr "68060 sürümü yalnızca FPU'lu gerçek bir 68060 içindir. PiStorm/Emu68, WinUAE, 68020/030/040 ve FPU'suz 68LC060 için 68020/030/040 sürümünü seçin."
                   "The 68060 build is for a real 68060 with FPU only. For PiStorm/Emu68, WinUAE, 68020/030/040 and the 68LC060 without FPU choose the 68020/030/040 build."))
     (choices "68020/030/040" "68060")
-    (default (if (= #cpu "68060") 1 0))))
+    (default (if (AND (= #cpu "68060") (NOT #uae)) 1 0))))
 
 (set #parts
   (askoptions
