@@ -622,7 +622,7 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
-0.54  (henüz yayınlanmadı)
+0.54  (02.12.2026)
       AATextManager: başka adla kurulan uzun bir font adı sonundan
       değil boşluklarından kısalır ("TimesNewRomanBoldItalic 2";
       önceden "TimesNewRoman Bold Ita 2"); 23 karaktere kadar adlar

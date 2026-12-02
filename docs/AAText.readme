@@ -2,7 +2,7 @@ Short:        Antialiased TrueType text, AmigaOS 3.x
 Author:       Serkan Dursun
 Uploader:     Serkan Dursun <blasterreal@gmail.com>
 Type:         util/wb
-Version:      0.53
+Version:      0.54
 Replaces:     util/wb/AAText.lha
 Architecture: m68k-amigaos >= 3.1.0
 Distribution: Aminet
@@ -69,6 +69,9 @@ tested yet; the ReAction GUIs need 3.2, use the MUI ones there.
 Please report your results: https://github.com/Sdursun/AAText/issues
 
 Changes since 0.34
+- 0.54: AATextManager shortens long names under "Install under another
+  name" by their spaces ("TimesNewRomanBoldItalic 2"), and deletes the
+  Microsoft licence text from T: at the end.
 - 0.53: AATextManager can install a font whose name is taken under
   another name ("Arial 2"; "If the name is taken", Shell NEWNAME), and
   unpacks a Microsoft installer once for all of its fonts.

@@ -602,7 +602,7 @@ Please include the output of the debug version:
 History
 -------
 
-0.54  (not released yet)
+0.54  (02.12.2026)
       AATextManager: a long font name installed under another name
       loses its spaces instead of its end ("TimesNewRomanBoldItalic 2",
       was "TimesNewRoman Bold Ita 2"); names of up to 23 characters

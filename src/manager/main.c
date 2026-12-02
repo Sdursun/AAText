@@ -46,7 +46,7 @@ static int ToLower(int c)
 }
 
 static const char version[] __attribute__((used)) =
-    "$VER: AATextManager " AAMGR_VERSION " (30.11.2026)";
+    "$VER: AATextManager " AAMGR_VERSION " (02.12.2026)";
 /* stack the Shell gives the program (V47); main() also makes sure */
 static const char stackcookie[] __attribute__((used)) = "$STACK:65536";
 

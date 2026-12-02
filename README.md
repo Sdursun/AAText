@@ -60,6 +60,18 @@ and MUI programs — everything that draws text through `graphics.library`.
 
 Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
 
+## Changes in 0.54
+
+- **Better names under "Install under another name".** A long font name
+  was cut to 22 characters before the number was added ("Courier New Bold
+  Itali 2", "TimesNewRoman Bold Ita 2"). Now all 25 characters are used,
+  and a name that is still too long loses its spaces first: "Courier New
+  Bold Italic 2", "TimesNewRomanBoldItalic 2".
+- The licence text of the Microsoft fonts is deleted from `T:AATextFonts`
+  at the end, like the installers.
+- Tested: all 30 Microsoft core fonts downloaded and installed in one go
+  on WinUAE; every one opens and draws.
+
 ## Changes in 0.53
 
 - **Install a font under another name.** AATextManager's "Replace fonts of
@@ -322,6 +334,18 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
   ![AATextManager: kurulacak fontlar, bir .ttc'nin her yüzü ayrı satır, seçilen fontun önizlemesiyle](docs/screenshots/aatextmanager.png)
 
 - Bitmap fontlara ve paletli (AGA) ekranlara dokunmaz.
+
+**0.54'teki değişiklikler:**
+
+- **"Başka adla kur"da daha iyi adlar.** Uzun bir font adı, numara
+  eklenmeden önce 22 karaktere kesiliyordu ("Courier New Bold Itali 2",
+  "TimesNewRoman Bold Ita 2"). Artık 25 karakterin tamamı kullanılır; ad
+  yine sığmazsa önce boşlukları kalkar: "Courier New Bold Italic 2",
+  "TimesNewRomanBoldItalic 2".
+- Microsoft fontlarının lisans metni de, kurulum dosyaları gibi, sonunda
+  `T:AATextFonts`'tan silinir.
+- Denendi: 30 Microsoft fontunun hepsi WinUAE'de tek seferde indirilip
+  kuruldu; her biri açılıyor ve çiziliyor.
 
 **0.53'teki değişiklikler:**
 
