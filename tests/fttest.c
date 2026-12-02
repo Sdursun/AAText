@@ -38,15 +38,12 @@ static struct AAPrefs prefs;
 
 static BOOL StrToCharset(const char *name, int *cs)
 {
-    int k;
+    LONG k = aa_FindCharset(name);      /* LIBS:Charsets sets too */
 
-    for (k = 0; k < AA_NUM_CHARSETS; k++)
-        if (!strcmp(aa_CharsetNames[k], name))
-        {
-            *cs = k;
-            return TRUE;
-        }
-    return FALSE;
+    if (k < 0)
+        return FALSE;
+    *cs = k;
+    return TRUE;
 }
 
 static ULONG GetL(const UBYTE *p)
@@ -501,11 +498,14 @@ int main(int argc, char **argv)
     }
 
     /* "fontinfo": print what AATextManager reads from font file argv[3]
-       (face argv[4]); argv[5], if given, is the expected "base name" */
+       (face argv[4]); argv[5], if given, is the expected old lower case
+       name (aa_FontLegacyName), argv[6] the expected full name
+       (aa_FontBaseName) with '_' for spaces */
     if (strcmp(argv[2], "fontinfo") == 0 && argc > 3)
     {
         static struct AAFontInfo fi;
-        char base[32];
+        char base[32], legacy[32], want[32];
+        int k;
 
         if (!aa_GetFontInfo(argv[3], argc > 4 ? atol(argv[4]) : 0, &fi))
         {
@@ -513,6 +513,7 @@ int main(int argc, char **argv)
             return 10;
         }
         aa_FontBaseName(&fi, base, sizeof(base));
+        aa_FontLegacyName(&fi, legacy, sizeof(legacy));
         printf("family \"%s\" style \"%s\" faces %ld base %s\n"
                "bold %d italic %d fixed %d serif %d weight %d width %d\n"
                "upem %d space %lu -> OT_SpaceWidth %lu OT_StemWeight %lu "
@@ -522,10 +523,21 @@ int main(int argc, char **argv)
                fi.unitsperem, (unsigned long)fi.spaceadvance,
                (unsigned long)fi.spacewidth, (unsigned long)fi.stemweight,
                (unsigned long)fi.horizstyle, (unsigned long)fi.slantstyle);
-        if (argc > 5 && strcmp(base, argv[5]))
+        if (argc > 5 && strcmp(legacy, argv[5]))
         {
-            printf("FAIL: base name %s, expected %s\n", base, argv[5]);
+            printf("FAIL: old name %s, expected %s\n", legacy, argv[5]);
             return 10;
+        }
+        if (argc > 6)
+        {
+            for (k = 0; argv[6][k] && k < (int)sizeof(want) - 1; k++)
+                want[k] = argv[6][k] == '_' ? ' ' : argv[6][k];
+            want[k] = 0;
+            if (strcmp(base, want))
+            {
+                printf("FAIL: full name %s, expected %s\n", base, want);
+                return 10;
+            }
         }
         return 0;
     }
