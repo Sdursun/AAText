@@ -60,6 +60,20 @@ and MUI programs — everything that draws text through `graphics.library`.
 
 Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
 
+## Changes in 0.57
+
+- **The blacklist covers a program's windows.** Text that Intuition draws
+  into a blacklisted program's windows for it (a checkbox label redrawn
+  when it is clicked) was still antialiased over the program's own plain
+  text and looked doubled. Now AAText leaves everything in such windows
+  alone.
+- **Text drawn again over itself no longer gets bolder.** Long labels in a
+  big screen font were blended twice when a program drew them a second
+  time. Underscored letters in labels (Intuition draws the label, then
+  the letter again, underlined, on top) were darker than the others. Text
+  drawn over AAText's own text now gives the union of both, as bitmap
+  text does. Seen in ShapeShifter's settings.
+
 ## Changes in 0.56
 
 - **Fallback font.** A new setting (`fallback <file>`, AATextPrefs:
@@ -370,6 +384,21 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
   ![AATextManager: kurulacak fontlar, bir .ttc'nin her yüzü ayrı satır, seçilen fontun önizlemesiyle](docs/screenshots/aatextmanager.png)
 
 - Bitmap fontlara ve paletli (AGA) ekranlara dokunmaz.
+
+**0.57'deki değişiklikler:**
+
+- **Kara liste programın pencerelerini kapsar.** Intuition'ın kara
+  listedeki bir programın pencerelerine onun için çizdiği yazılar
+  (tıklanınca yeniden çizilen bir onay kutusu etiketi) programın kendi
+  düz yazısının üstüne yumuşatılarak çiziliyor, çift görünüyordu. Artık
+  AAText böyle pencerelere hiç dokunmaz.
+- **Kendi üstüne yeniden çizilen yazı kalınlaşmıyor.** Büyük ekran
+  fontunda uzun etiketler, program onları ikinci kez çizince iki kez
+  karıştırılıyordu. Etiketlerdeki altı çizili harfler (Intuition etiketi
+  çizer, sonra harfi altı çizili olarak bir kez daha üstüne çizer)
+  ötekilerden koyuydu. AAText'in kendi yazısının üstüne çizilen yazı
+  artık, bitmap yazıda olduğu gibi, ikisinin birleşimini verir.
+  ShapeShifter'ın ayarlarında görüldü.
 
 **0.56'daki değişiklikler:**
 

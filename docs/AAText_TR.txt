@@ -665,7 +665,7 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
-0.57  (henüz yayınlanmadı)
+0.57  (02.12.2026)
       Kara liste artık kara listedeki bir programın pencerelerine
       çizilen her şeyi kapsar; Intuition'ın o program için çizdiği
       yazıları da (ör. tıklanınca yeniden çizilen bir onay kutusu

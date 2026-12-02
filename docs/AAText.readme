@@ -2,7 +2,7 @@ Short:        Antialiased TrueType text, AmigaOS 3.x
 Author:       Serkan Dursun
 Uploader:     Serkan Dursun <blasterreal@gmail.com>
 Type:         util/wb
-Version:      0.56
+Version:      0.57
 Replaces:     util/wb/AAText.lha
 Architecture: m68k-amigaos >= 3.1.0
 Distribution: Aminet
@@ -69,6 +69,10 @@ tested yet; the ReAction GUIs need 3.2, use the MUI ones there.
 Please report your results: https://github.com/Sdursun/AAText/issues
 
 Changes since 0.34
+- 0.57: the blacklist also covers text Intuition draws into a
+  blacklisted program's windows; text drawn again over itself no longer
+  gets bolder: long labels in big fonts, and underscored letters
+  (Intuition draws them twice).
 - 0.56: fallback font for characters a font does not have;
   AATextManager rejects web fonts (WOFF/WOFF2) and bitmap-only fonts and
   lists the characters of the code page a new font lacks; AATextPrefs

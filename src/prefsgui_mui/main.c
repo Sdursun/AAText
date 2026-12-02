@@ -45,7 +45,7 @@
 #include "../prefsgui/strings.h"
 
 static const char version[] __attribute__((used)) =
-    "$VER: AATextPrefs 0.56 (02.12.2026) MUI";
+    "$VER: AATextPrefs 0.57 (02.12.2026) MUI";
 static const char stackcookie[] __attribute__((used)) = "$STACK:16384";
 
 #define ENV_PREFS     "ENV:AAText.prefs"

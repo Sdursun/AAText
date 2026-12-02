@@ -645,7 +645,7 @@ Please include the output of the debug version:
 History
 -------
 
-0.57  (not released yet)
+0.57  (02.12.2026)
       The blacklist now covers everything drawn into a blacklisted
       program's windows, also text that Intuition draws there for it
       (e.g. a checkbox label redrawn when it is clicked, on
