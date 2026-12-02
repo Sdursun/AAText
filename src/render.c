@@ -313,6 +313,39 @@ static BOOL IsBlacklisted(struct Task *me)
 }
 
 /*
+ * The task that owns the window rp draws into: the one its IDCMP port
+ * signals. NULL without a window or port. Text in a program's window is
+ * not always drawn by the program: Intuition redraws gadgets and their
+ * labels on input.device's task (a checkbox clicked), so the blacklist
+ * looks at the window's owner too.
+ */
+static struct Task *WindowOwner(struct RastPort *rp)
+{
+    struct Layer *l = rp->Layer;
+    struct Window *w;
+    struct MsgPort *port;
+
+    if (!l || !(w = (struct Window *)l->Window))
+        return NULL;
+    port = w->UserPort;
+    if (!port || (port->mp_Flags & PF_ACTION) != PA_SIGNAL)
+        return NULL;
+    return (struct Task *)port->mp_SigTask;
+}
+
+/* Must AAText leave this text alone: drawn by, or into a window of, a
+   blacklisted program? */
+static BOOL BlacklistedFor(struct RastPort *rp, struct Task *me)
+{
+    struct Task *owner;
+
+    if (IsBlacklisted(me))
+        return TRUE;
+    owner = WindowOwner(rp);
+    return owner && owner != me && IsBlacklisted(owner);
+}
+
+/*
  * Get a pixel buffer. Never waits: if all preallocated buffers are in
  * use, falls back to AllocVec(). Waiting here could deadlock, since our
  * caller may hold layer locks.
@@ -1232,7 +1265,7 @@ BOOL aa_RealMetrics(struct RastPort *rp, struct Task *me,
     if (aa_Mode != AA_MODE_TEXT || !tf)
         return FALSE;
     /* before aa_FindFont(): blacklisted tasks need not wait for fonts */
-    if (aa_NumBlack && IsBlacklisted(me))
+    if (aa_NumBlack && BlacklistedFor(rp, me))
         return FALSE;
     font = aa_FindFont(tf);
     if (!font || !aa_UseReal(font, tf))
@@ -1983,7 +2016,7 @@ BOOL aa_RenderText(struct RastPort *rp, CONST_STRPTR string, WORD count,
     /* without cybergraphics.library (no RTG) only palette screens */
     if (aa_Mode == AA_MODE_OFF || count <= 0 || (!CyberGfxBase && !aa_Aga))
         return FALSE;
-    if (aa_NumBlack && IsBlacklisted(me))
+    if (aa_NumBlack && BlacklistedFor(rp, me))
         FAIL(R_BLACKLIST);
 
 #ifdef DEBUG

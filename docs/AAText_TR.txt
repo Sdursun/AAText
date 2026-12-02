@@ -665,6 +665,14 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
+0.57  (henüz yayınlanmadı)
+      Kara liste artık kara listedeki bir programın pencerelerine
+      çizilen her şeyi kapsar; Intuition'ın o program için çizdiği
+      yazıları da (ör. tıklanınca yeniden çizilen bir onay kutusu
+      etiketi, input.device görevinde). Önceden bu etiketler programın
+      kendi düz yazısının üstüne yumuşatılarak çiziliyor, çift ya da
+      kalın görünüyordu (ShapeShifter'ın ayarları).
+
 0.56  (02.12.2026)
       AATextPrefs: "Düzen > Yavaş işlemci için (68020/030)" daha hızlı
       ayarları seçer (alt piksel kapalı, gerçek ölçü ve kerning yok,
