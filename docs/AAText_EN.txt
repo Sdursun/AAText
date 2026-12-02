@@ -532,7 +532,8 @@ TrueType file, then optionally the pixel size and "real". Without a
 pixel size AAText picks the size whose widths best match the bitmap
 font. AAText draws only inside the bitmap font's cell (its height), as
 Text() does; with a pixel size much larger than that, the tops of tall
-letters and accents (Ğ, İ) are cut off. "charset" selects the character set for explicit mappings and for
+letters and accents (Ğ, İ) are cut off.
+"charset" selects the character set for explicit mappings and for
 detected fonts whose .otag file has no code page (see Tips): latin1
 (ISO-8859-1, default), latin2, latin3, latin4, latin5 (ISO-8859-9,
 Turkish), latin9 (ISO-8859-15), latin10 (ISO-8859-16), cp1250
