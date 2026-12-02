@@ -643,6 +643,10 @@ void mc_DeleteArchives(void)
         ArchivePath(&mcore.arc[i], path, sizeof(path));
         DeleteFile((CONST_STRPTR)path);
     }
+    /* the licence mc_FetchLicence() took out of an installer */
+    snprintf(path, sizeof(path), "%s", DL_DIR);
+    AddPart((STRPTR)path, (CONST_STRPTR)"Microsoft-EULA.txt", sizeof(path));
+    DeleteFile((CONST_STRPTR)path);
 }
 
 /*

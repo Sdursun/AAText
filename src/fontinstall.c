@@ -75,10 +75,14 @@ static void AddNumber(char *s, char sep, LONG n)
 }
 
 /*
- * A free font name for newname: base + " 2", " 3" ... (base cut so the
- * name fits), neither <name>.font nor <name>.otag there. Sets in->name,
- * fontpath and otagpath; FALSE if all of them are taken.
+ * A free font name for newname: base + " 2", " 3" ..., neither
+ * <name>.font nor <name>.otag there. A name longer than 25 characters
+ * loses its spaces from the left first ("TimesNewRomanBoldItalic 2"),
+ * then its end. Sets in->name, fontpath and otagpath; FALSE if all of
+ * them are taken.
  */
+#define NAME_MAX_LEN 25                 /* 30 - ".otag" */
+
 static BOOL FreeName(struct AAInstall *in, const char *base, char *fontpath,
                      char *otagpath, LONG max)
 {
@@ -87,8 +91,14 @@ static BOOL FreeName(struct AAInstall *in, const char *base, char *fontpath,
 
     for (n = 2; n <= 99; n++)
     {
-        strncpy(in->name, base, 22);            /* 25 - " 99" */
-        in->name[22] = 0;
+        LONG room = NAME_MAX_LEN - (n >= 10 ? 3 : 2);   /* " 2", " 10" */
+        char *sp;
+
+        strncpy(in->name, base, NAME_MAX_LEN);
+        in->name[NAME_MAX_LEN] = 0;
+        while ((LONG)strlen(in->name) > room && (sp = strchr(in->name, ' ')))
+            memmove(sp, sp + 1, strlen(sp));
+        in->name[room] = 0;
         while (in->name[0] && in->name[strlen(in->name) - 1] == ' ')
             in->name[strlen(in->name) - 1] = 0;
         AddNumber(in->name, ' ', n);

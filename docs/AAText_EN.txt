@@ -602,6 +602,14 @@ Please include the output of the debug version:
 History
 -------
 
+0.54  (not released yet)
+      AATextManager: a long font name installed under another name
+      loses its spaces instead of its end ("TimesNewRomanBoldItalic 2",
+      was "TimesNewRoman Bold Ita 2"); names of up to 23 characters
+      keep all of it ("Courier New Bold Italic 2"). The licence text
+      of the Microsoft fonts is deleted from T: at the end like the
+      installers.
+
 0.53  (30.11.2026)
       AATextManager: "If the name is taken" (Install tab, also for the
       Download tab): skip the font, replace it, or install it under

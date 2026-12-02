@@ -622,6 +622,13 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
+0.54  (henüz yayınlanmadı)
+      AATextManager: başka adla kurulan uzun bir font adı sonundan
+      değil boşluklarından kısalır ("TimesNewRomanBoldItalic 2";
+      önceden "TimesNewRoman Bold Ita 2"); 23 karaktere kadar adlar
+      tam kalır ("Courier New Bold Italic 2"). Microsoft fontlarının
+      lisans metni de, kurulum dosyaları gibi, sonunda T:'den silinir.
+
 0.53  (30.11.2026)
       AATextManager: "Ad doluysa" (Kur sekmesi, İndir sekmesi için de):
       fontu atla, yerine yaz ya da başka adla kur ("Arial 2"; başka bir
