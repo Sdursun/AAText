@@ -21,6 +21,7 @@
 
 #include "fontinfo.h"
 #include "emojiface.h"
+#include "charsets.h"
 
 /*
  * OT_SpaceWidth is the space advance in units of 8820 per em: that is
@@ -93,6 +94,9 @@ BOOL aa_GetFontInfo(const char *path, LONG facenum, struct AAFontInfo *info)
     memset(info, 0, sizeof(*info));
     if (!(buf = LoadFile(path, &len)))
         return FALSE;
+    if (len >= 4 && buf[0] == 'w' && buf[1] == 'O' && buf[2] == 'F')
+        info->webfont = buf[3] == 'F' ? AA_WEBFONT_WOFF :
+                        buf[3] == '2' ? AA_WEBFONT_WOFF2 : AA_WEBFONT_NONE;
     if (FT_Init_FreeType(&lib))
     {
         FreeVec(buf);
@@ -106,6 +110,7 @@ BOOL aa_GetFontInfo(const char *path, LONG facenum, struct AAFontInfo *info)
         info->bold = (face->style_flags & FT_STYLE_FLAG_BOLD) != 0;
         info->italic = (face->style_flags & FT_STYLE_FLAG_ITALIC) != 0;
         info->fixed = FT_IS_FIXED_WIDTH(face) != 0;
+        info->scalable = FT_IS_SCALABLE(face) != 0;
         info->emoji = aa_IsEmojiFace(face) != 0;
         info->unitsperem = face->units_per_EM;
         info->weight = info->bold ? 700 : 400;
@@ -145,6 +150,38 @@ BOOL aa_GetFontInfo(const char *path, LONG facenum, struct AAFontInfo *info)
     FT_Done_FreeType(lib);
     FreeVec(buf);
     return ok;
+}
+
+LONG aa_FontMissing(const char *path, LONG facenum, LONG charset,
+                    UBYTE *codes)
+{
+    FT_Library lib;
+    FT_Face face;
+    UBYTE *buf;
+    LONG len, n = -1, c;
+
+    if (!(buf = LoadFile(path, &len)))
+        return -1;
+    if (!FT_Init_FreeType(&lib))
+    {
+        if (!FT_New_Memory_Face(lib, buf, len, facenum, &face))
+        {
+            n = 0;
+            for (c = 0x21; c <= 0xFF; c++)
+            {
+                if ((c >= 0x7F && c <= 0xA0) || c == 0xAD)
+                    continue;
+                if (!FT_Get_Char_Index(face, charset >= 0 ?
+                        aa_CharsetToUnicode((UBYTE)charset, (UBYTE)c) :
+                        (ULONG)c))
+                    codes[n++] = (UBYTE)c;
+            }
+            FT_Done_Face(face);
+        }
+        FT_Done_FreeType(lib);
+    }
+    FreeVec(buf);
+    return n;
 }
 
 /* ASCII letters, case ignored */

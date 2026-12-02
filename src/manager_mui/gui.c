@@ -504,7 +504,7 @@ static void AddFiles(void)
                              ASLFR_RejectIcons, TRUE,
                              ASLFR_DoPatterns, TRUE,
                              ASLFR_InitialPattern,
-                                 (ULONG)"#?.(ttf|otf|ttc|otc)",
+                                 (ULONG)"#?.(ttf|otf|ttc|otc|woff|woff2)",
                              TAG_DONE);
     if (!fr)
         return;
@@ -527,6 +527,14 @@ static void AddFiles(void)
                 break;
             case MC_ADD_EMOJI:
                 snprintf(msg, sizeof(msg), GetString(MSG_EMOJIFONT),
+                         (const char *)a->wa_Name);
+                break;
+            case MC_ADD_WEBFONT:
+                snprintf(msg, sizeof(msg), GetString(MSG_WEBFONT),
+                         (const char *)a->wa_Name);
+                break;
+            case MC_ADD_BITMAP:
+                snprintf(msg, sizeof(msg), GetString(MSG_BITMAPFONT),
                          (const char *)a->wa_Name);
                 break;
             }
@@ -591,6 +599,20 @@ static void ShowResult(const struct MCResult *r)
         args[0] = r->skipped;
         args[1] = (ULONG)r->taken;
         Ask(MSG_TITLE, MSG_TAKEN, MSG_UPD_OK, args);
+    }
+    if (r->missing[0])
+    {
+        /* too long for the status line: a requester */
+        ULONG args[1];
+
+        snprintf(msg, sizeof(msg), GetString(MSG_MISSING), r->missing,
+                 (long)r->missn, r->misschars);
+        snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg), "\n%s",
+                 GetString(r->missfallback ? MSG_MISSING_FB :
+                           MSG_MISSING_BOX));
+        args[0] = (ULONG)msg;
+        MUI_RequestA(app, win, 0, (char *)GetString(MSG_TITLE),
+                     (char *)GetString(MSG_UPD_OK), "%s", args);
     }
 }
 

@@ -92,9 +92,12 @@ const char *mc_FontLabel(const struct AADiagEntry *e);
 /* ---- Install ---- */
 
 /* Add a file, one entry per face (twice: nothing new). Returns
-   MC_ADD_OK, MC_ADD_NOTFONT if FreeType cannot read it, or MC_ADD_EMOJI
-   for a colour emoji font (not added: no use as an Amiga font). */
-enum { MC_ADD_OK = 0, MC_ADD_NOTFONT, MC_ADD_EMOJI };
+   MC_ADD_OK, MC_ADD_NOTFONT if FreeType cannot read it, MC_ADD_EMOJI
+   for a colour emoji font (not added: no use as an Amiga font),
+   MC_ADD_WEBFONT for WOFF/WOFF2, MC_ADD_BITMAP for a font with bitmap
+   sizes only (neither is added). */
+enum { MC_ADD_OK = 0, MC_ADD_NOTFONT, MC_ADD_EMOJI, MC_ADD_WEBFONT,
+       MC_ADD_BITMAP };
 LONG mc_AddFile(const char *path);
 void mc_RemoveFile(LONG i);
 
@@ -106,7 +109,22 @@ struct MCResult
                                that name is there ("Arial") */
     char renamed[32];       /* the first font installed under another
                                name ("Arial 2"), see AAInstall.newname */
+    char missing[32];       /* the first font installed that lacks
+                               characters of its code page ("Damion") */
+    char misschars[40];     /* those characters, see mc_Missing() */
+    LONG missn;             /* how many */
+    BOOL missfallback;      /* all of them are in the fallback font */
 };
+
+/*
+ * The characters of character set charset (-1: the one of AAText's
+ * settings) that face face of the font file path lacks: their number
+ * (0 also if the file cannot be read); text gets them separated by
+ * spaces, "..." after the first 16. *fallback: AAText's settings name
+ * a fallback font that has all of them.
+ */
+LONG mc_Missing(const char *path, LONG face, LONG charset, char *text,
+                LONG max, BOOL *fallback);
 
 /* Install the font file path (face) with in's settings; counts into r.
    in->fontdir is chosen from the settings by the file's type. */

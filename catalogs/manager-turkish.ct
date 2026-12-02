@@ -338,5 +338,15 @@ MSG_SAMENAME_NEW
 Başka adla kur
 MSG_RENAMED
 Başka adla kuruldu: %s.
+MSG_WEBFONT
+%s bir web fontu (WOFF): önce .ttf'ye dönüştürün.
+MSG_BITMAPFONT
+%s: sadece bitmap boyutları var, anahat yok; kurulmadı.
+MSG_MISSING
+%s: kod sayfasından %ld karakter eksik: %s.
+MSG_MISSING_FB
+Yedek fonttan çizilecek.
+MSG_MISSING_BOX
+Kutu olarak görünecek.
 MSG_REPAIR_ASK_NAME
 %ld font onarılsın mı?\n\nAsıl .otag dosyaları .otag.bak olarak saklanır.\nAdı değişen fontlar, Font tercihlerinde ya da onları eski\nadıyla kullanan programlarda yeniden seçilmelidir.

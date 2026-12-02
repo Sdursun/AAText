@@ -19,6 +19,7 @@
 #include "../aamsg.h"
 #include "../aaclient.h"
 #include "../charsets.h"
+#include "../prefs.h"
 #include "archive.h"
 
 #define MAX_CATTEXT  (256 * 1024)
@@ -96,9 +97,14 @@ LONG mc_AddFile(const char *path)
         struct FileEntry *f = &mcore.files[mcore.numfiles];
 
         if (!aa_GetFontInfo(path, face, &f->info))
-            return face > 0 ? MC_ADD_OK : MC_ADD_NOTFONT;
+            return face > 0 ? MC_ADD_OK : f->info.webfont ?
+                   MC_ADD_WEBFONT : MC_ADD_NOTFONT;
+        if (f->info.webfont)
+            return MC_ADD_WEBFONT;
         if (f->info.emoji)
             return MC_ADD_EMOJI;
+        if (!f->info.scalable)
+            return MC_ADD_BITMAP;
         snprintf(f->path, sizeof(f->path), "%s", path);
         f->face = face;
         snprintf(f->facetext, sizeof(f->facetext), "%ld", (long)face);
@@ -118,6 +124,49 @@ void mc_RemoveFile(LONG i)
     mcore.numfiles--;
 }
 
+LONG mc_Missing(const char *path, LONG face, LONG charset, char *text,
+                LONG max, BOOL *fallback)
+{
+    static struct AAPrefs prefs;
+    UBYTE codes[224], fb[224];
+    LONG n, nf, i, j, len = 0;
+
+    text[0] = 0;
+    *fallback = FALSE;
+    aa_ReadPrefs(&prefs, NULL, FALSE);
+    if (charset < 0)
+        charset = prefs.charset;
+    if ((n = aa_FontMissing(path, face, charset, codes)) <= 0)
+        return 0;
+    for (i = 0; i < n && i < 16 && len + 3 < max; i++)
+    {
+        text[len++] = codes[i];
+        text[len++] = ' ';
+    }
+    if (len)
+        len--;
+    if (i < n && len + 4 < max)
+    {
+        memcpy(text + len, " ...", 4);
+        len += 4;
+    }
+    text[len] = 0;
+
+    if (prefs.fallback[0] &&
+        (nf = aa_FontMissing(prefs.fallback, 0, charset, fb)) >= 0)
+    {
+        *fallback = TRUE;
+        for (i = 0; i < n && *fallback; i++)
+            for (j = 0; j < nf; j++)
+                if (fb[j] == codes[i])
+                {
+                    *fallback = FALSE;
+                    break;
+                }
+    }
+    return n;
+}
+
 void mc_InstallOne(struct AAInstall *in, const char *path, LONG face,
                    struct MCResult *r)
 {
@@ -132,6 +181,11 @@ void mc_InstallOne(struct AAInstall *in, const char *path, LONG face,
                 snprintf(r->renamed, sizeof(r->renamed), "%s", in->name);
             if (!mgr_CheckFont(in))
                 snprintf(r->notopen, sizeof(r->notopen), "%s", in->name);
+            if (!r->missing[0] &&
+                (r->missn = mc_Missing(path, face, in->charset, r->misschars,
+                                       sizeof(r->misschars),
+                                       &r->missfallback)) > 0)
+                snprintf(r->missing, sizeof(r->missing), "%s", in->name);
             break;
         case AA_INSTALL_EXISTS:
             if (!r->skipped++)

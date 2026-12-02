@@ -28,6 +28,7 @@
 #include <proto/freetype2.h>
 
 #include "../fontinstall.h"
+#include "core.h"
 #include "../charsets.h"
 #include "settings.h"
 #include "../fontscan.h"
@@ -415,9 +416,33 @@ static int Main(int argc, char **argv)
                 Printf("  WARNING: diskfont cannot open %s.font (is "
                        "%s.library installed, is the directory in "
                        "FONTS:?)\n", (LONG)in.name, (LONG)in.engine);
+            {
+                char chars[40];
+                BOOL fb;
+                LONG n = mc_Missing(in.source, in.face, in.charset, chars,
+                                    sizeof(chars), &fb);
+
+                if (n > 0)
+                    Printf("  lacks %ld characters of the code page: %s\n"
+                           "  (%s)\n", n, (LONG)chars,
+                           (LONG)(fb ? "drawn from the fallback font" :
+                                  "they show as boxes"));
+            }
             break;
         case AA_INSTALL_NOTFONT:
             Printf("%s: not a font FreeType can read\n", (LONG)in.source);
+            warn = RETURN_WARN;
+            break;
+        case AA_INSTALL_WEBFONT:
+            Printf("%s: a web font (%s), not installed: convert it to "
+                   ".ttf first\n", (LONG)in.source,
+                   (LONG)(in.info.webfont == AA_WEBFONT_WOFF2 ?
+                          "WOFF2" : "WOFF"));
+            warn = RETURN_WARN;
+            break;
+        case AA_INSTALL_BITMAP:
+            Printf("%s: only bitmap sizes, no outlines: not installed\n",
+                   (LONG)in.source);
             warn = RETURN_WARN;
             break;
         case AA_INSTALL_EMOJI:

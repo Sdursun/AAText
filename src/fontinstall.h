@@ -22,7 +22,9 @@ enum
     AA_INSTALL_EXISTS,      /* name taken and overwrite not set */
     AA_INSTALL_COPYFAIL,    /* font file could not be copied */
     AA_INSTALL_WRITEFAIL,   /* .font or .otag could not be written */
-    AA_INSTALL_EMOJI        /* a colour emoji font: not installed */
+    AA_INSTALL_EMOJI,       /* a colour emoji font: not installed */
+    AA_INSTALL_WEBFONT,     /* WOFF/WOFF2 (info.webfont): convert first */
+    AA_INSTALL_BITMAP       /* only bitmap sizes, no outlines */
 };
 
 struct AAInstall

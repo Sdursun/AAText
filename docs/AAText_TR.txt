@@ -239,6 +239,13 @@ FONTS:_ttf/... olarak gösterir (disk adı yok, açılış diskinin adı
 değişse de bozulmaz) ve seçilen karakter setinin kod sayfasını taşır;
 böylece Türkçe ve diğer harfler ENV:ftcodepage olmadan çalışır.
 
+Kurulumdan sonra AATextManager, seçilen kod sayfasındaki hangi
+karakterlerin fontta olmadığını (ör. "Damion: kod sayfasından 6 karakter
+eksik: ...") ve bunların yedek fonttan mı çizileceğini (AATextPrefs:
+Gelişmiş) yoksa kutu olarak mı görüneceğini söyler. Web fontları
+(.woff, .woff2) kurulmaz: önce .ttf'ye dönüştürün. Sadece bitmap
+boyutları olan (anahatsız) fontlar da kurulmaz.
+
   Karakter seti  .otag'a yazılan kod sayfası; Ayarlar sekmesindeki
                  varsayılan set seçili gelir (kaydedilmemişse
                  ISO-8859-1)
@@ -634,6 +641,11 @@ Geçmiş
 ------
 
 0.56  (henüz yayınlanmadı)
+      AATextManager font biçimini denetler: web fontları (WOFF, WOFF2)
+      ve sadece bitmap boyutları olan fontlar kurulmaz, her biri kendi
+      mesajıyla. Kurulumdan sonra fontta kod sayfasının hangi
+      karakterlerinin eksik olduğunu ve yedek fontun onları çizip
+      çizmeyeceğini söyler (Shell'den kurulumda da).
       Yedek font ("fallback" ayarı, AATextPrefs: Gelişmiş): bir fontta
       olmayan karakterler, ör. süslü bir fontta Türkçe harfler, kutu
       yerine bu TrueType dosyasından uygun boyutta çizilir.

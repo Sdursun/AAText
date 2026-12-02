@@ -180,6 +180,11 @@
     S(MSG_SAMENAME_REPLACE, 172, "Replace it (old files kept as .bak)") \
     S(MSG_SAMENAME_NEW,    173, "Install under another name") \
     S(MSG_RENAMED,         174, "Installed under another name: %s.") \
+    S(MSG_WEBFONT,         175, "%s is a web font (WOFF): convert it to .ttf first.") \
+    S(MSG_BITMAPFONT,      176, "%s has only bitmap sizes, no outlines: not installed.") \
+    S(MSG_MISSING,         177, "%s lacks %ld characters of the code page: %s.") \
+    S(MSG_MISSING_FB,      178, "They are drawn from the fallback font.") \
+    S(MSG_MISSING_BOX,     179, "They show as boxes.") \
     S(MSG_REPAIR_ASK_NAME, 162, "Repair %ld fonts?\n\nThe original .otag files are kept as .otag.bak.\nRenamed fonts must be chosen again where Font prefs\nor a program use them by their old name.")
 
 #define S(id, n, s) id = n,

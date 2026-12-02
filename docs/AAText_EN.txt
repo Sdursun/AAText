@@ -231,6 +231,13 @@ break it) and holds the code page of the chosen
 character set, so Turkish and other letters work without
 ENV:ftcodepage.
 
+After installing, AATextManager tells which characters of the chosen
+code page the font does not have (e.g. "Damion lacks 6 characters of
+the code page: ...") and whether they are drawn from the fallback font
+(AATextPrefs: Advanced) or show as boxes. Web fonts (.woff, .woff2) are
+not installed: convert them to .ttf first. Fonts with bitmap sizes only
+(no outlines) are not installed either.
+
   Character set  the code page written into the .otag; preset to the
                  default set on the Settings tab (ISO-8859-1 if none
                  was saved)
@@ -614,6 +621,11 @@ History
 -------
 
 0.56  (not released yet)
+      AATextManager checks the font format: web fonts (WOFF, WOFF2)
+      and fonts with bitmap sizes only are not installed, each with its
+      own message. After installing it tells which characters of the
+      code page the font lacks, and whether the fallback font draws
+      them (the Shell install too).
       Fallback font ("fallback" setting, AATextPrefs: Advanced): the
       characters a font does not have, e.g. Turkish letters in a
       decorative font, are drawn from this TrueType file at a matching

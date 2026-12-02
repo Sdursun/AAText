@@ -19,6 +19,10 @@ struct AAFontInfo
     BOOL  emoji;            /* colour emoji font (CBDT/sbix bitmaps, or
                                COLR without letters): no use as an Amiga
                                text font, see aa_IsEmojiFace() */
+    BOOL  scalable;         /* FALSE: only bitmap sizes (EBDT, .otb):
+                               not installed */
+    UBYTE webfont;          /* AA_WEBFONT_*: set from the file's first
+                               bytes even when FreeType cannot read it */
     UWORD weight;           /* OS/2 usWeightClass, 400 if unknown */
     UWORD width;            /* OS/2 usWidthClass 1..9, 5 if unknown */
     UWORD unitsperem;
@@ -34,6 +38,10 @@ struct AAFontInfo
     ULONG slantstyle;       /* OT_SlantStyle */
     ULONG spacewidth;       /* OT_SpaceWidth */
 };
+
+/* AAFontInfo.webfont: WOFF and WOFF2 are compressed web fonts, which
+   neither AAText's FreeType nor diskfont reads; convert them to .ttf */
+enum { AA_WEBFONT_NONE = 0, AA_WEBFONT_WOFF, AA_WEBFONT_WOFF2 };
 
 /*
  * Read face number face of the font file at path. FALSE if FreeType
@@ -56,5 +64,15 @@ void aa_FontBaseName(const struct AAFontInfo *info, char *buf, LONG max);
  * max-1 characters. To find fonts installed so.
  */
 void aa_FontLegacyName(const struct AAFontInfo *info, char *buf, LONG max);
+
+/*
+ * The printable characters of character set charset (aa_CharsetNames
+ * number; -1: Latin-1) that face face of the font file at path has no
+ * glyph for: their codes into codes (room for 224), the number as
+ * result; -1 if FreeType cannot read the file. Codes 0x21-0x7E and
+ * 0xA1-0xFF, the soft hyphen 0xAD left out, as most fonts draw it as
+ * nothing anyway.
+ */
+LONG aa_FontMissing(const char *path, LONG face, LONG charset, UBYTE *codes);
 
 #endif

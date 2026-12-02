@@ -275,9 +275,13 @@ LONG aa_InstallFont(struct AAInstall *in)
     file[sizeof(file) - 1] = 0;
     in->replaced = in->copied = in->renamed = FALSE;
     if (!aa_GetFontInfo(in->source, in->face, &in->info))
-        return AA_INSTALL_NOTFONT;
+        return in->info.webfont ? AA_INSTALL_WEBFONT : AA_INSTALL_NOTFONT;
+    if (in->info.webfont)
+        return AA_INSTALL_WEBFONT;
     if (in->info.emoji)
         return AA_INSTALL_EMOJI;
+    if (!in->info.scalable)
+        return AA_INSTALL_BITMAP;
     aa_FontBaseName(&in->info, in->name, 26);   /* 30 - ".otag" */
     if (!in->name[0])
         strcpy(in->name, "font");

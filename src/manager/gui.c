@@ -103,7 +103,7 @@ static struct Window *win;
 static struct List pvsplist, dlsplist, dlsrclist, samenamelist;
 static struct List tablist, charsetlist, defcharsetlist, enginelist, filelb, repairlb,
                    diaglb, dllb;
-static char statustext[200];
+static char statustext[320];
 static char sizestext[80] = "8-16,18,20,24";
 
 
@@ -358,7 +358,7 @@ static void AddFiles(void)
                              ASLFR_RejectIcons, TRUE,
                              ASLFR_DoPatterns, TRUE,
                              ASLFR_InitialPattern,
-                                 (ULONG)"#?.(ttf|otf|ttc|otc)",
+                                 (ULONG)"#?.(ttf|otf|ttc|otc|woff|woff2)",
                              ASLFR_SleepWindow, TRUE,
                              TAG_DONE);
     if (!fr)
@@ -382,6 +382,14 @@ static void AddFiles(void)
                 break;
             case MC_ADD_EMOJI:
                 snprintf(msg, sizeof(msg), GetString(MSG_EMOJIFONT),
+                         (const char *)a->wa_Name);
+                break;
+            case MC_ADD_WEBFONT:
+                snprintf(msg, sizeof(msg), GetString(MSG_WEBFONT),
+                         (const char *)a->wa_Name);
+                break;
+            case MC_ADD_BITMAP:
+                snprintf(msg, sizeof(msg), GetString(MSG_BITMAPFONT),
                          (const char *)a->wa_Name);
                 break;
             }
@@ -448,6 +456,25 @@ static void ShowResult(const struct MCResult *r)
         es.es_Flags = 0;
         es.es_Title = (UBYTE *)GetString(MSG_TITLE);
         es.es_TextFormat = (UBYTE *)GetString(MSG_TAKEN);
+        es.es_GadgetFormat = (UBYTE *)GetString(MSG_UPD_OK);
+        EasyRequestArgs(win, &es, NULL, args);
+    }
+    if (r->missing[0])
+    {
+        /* too long for the status line: a requester */
+        ULONG args[1];
+        struct EasyStruct es;
+
+        snprintf(msg, sizeof(msg), GetString(MSG_MISSING), r->missing,
+                 (long)r->missn, r->misschars);
+        snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg), "\n%s",
+                 GetString(r->missfallback ? MSG_MISSING_FB :
+                           MSG_MISSING_BOX));
+        args[0] = (ULONG)msg;
+        es.es_StructSize = sizeof(es);
+        es.es_Flags = 0;
+        es.es_Title = (UBYTE *)GetString(MSG_TITLE);
+        es.es_TextFormat = (UBYTE *)"%s";
         es.es_GadgetFormat = (UBYTE *)GetString(MSG_UPD_OK);
         EasyRequestArgs(win, &es, NULL, args);
     }
