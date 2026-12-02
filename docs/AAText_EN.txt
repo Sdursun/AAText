@@ -142,10 +142,11 @@ Usage
 -----
 
   AAText              Start (from Shell: Run >NIL: AAText)
-  AAText QUIT         Stop and remove the patches
+  AAText QUIT         Stop; the patches pass every call to the system
   AAText PREFS=file   Start with another settings file
   AAText RELOAD       Running copy: read the settings file again
-  AAText STATUS       Running copy: show version, settings and cache use
+  AAText STATUS       Running copy: show version, settings, cache use
+                      and the patch stub (also when AAText is stopped)
   AAText STARTUP=ADD  "Run >NIL: C:AAText" into S:Startup-Sequence after
                       IPrefs (with backup; nothing if AAText is started
                       already); STARTUP=REMOVE takes it out again
@@ -602,6 +603,14 @@ Please include the output of the debug version:
 
 History
 -------
+
+0.56  (not released yet)
+      STATUS shows the permanent patch stub: its address, and how many
+      of the four vectors still point at it (fewer than four means
+      another program patched after AAText). After QUIT it tells that
+      the stub is in memory and passes every call to the system. Tested
+      the two error cases: a second AAText that finds the stub in use,
+      and a stub of another layout version (asks for a reboot).
 
 0.55  (02.12.2026)
       Quitting no longer races with programs that are drawing text:

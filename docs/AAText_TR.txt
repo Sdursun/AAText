@@ -149,11 +149,12 @@ Kullanım
 --------
 
   AAText              Başlatır (Shell'den: Run >NIL: AAText)
-  AAText QUIT         Durdurur ve yamaları kaldırır
+  AAText QUIT         Durdurur; yamalar her çağrıyı sisteme iletir
   AAText PREFS=dosya  Başka bir ayar dosyasıyla başlatır
   AAText RELOAD       Çalışan kopya ayar dosyasını yeniden okur
-  AAText STATUS       Çalışan kopyanın sürümünü, ayarlarını ve önbellek
-                      kullanımını gösterir
+  AAText STATUS       Çalışan kopyanın sürümünü, ayarlarını, önbellek
+                      kullanımını ve yama ara kodunu gösterir (ara kodu
+                      AAText kapalıyken de)
   AAText STARTUP=ADD  "Run >NIL: C:AAText" satırını S:Startup-Sequence'te
                       IPrefs'in altına ekler (yedekle; AAText zaten
                       başlatılıyorsa bir şey yapmaz); STARTUP=REMOVE
@@ -622,6 +623,14 @@ Lütfen debug sürümünün çıktısını ekleyin:
 
 Geçmiş
 ------
+
+0.56  (henüz yayınlanmadı)
+      STATUS kalıcı yama ara kodunu gösterir: adresini ve dört
+      vektörden kaçının hâlâ onu gösterdiğini (dörtten azsa AAText'ten
+      sonra başka bir program yamalamıştır). QUIT'ten sonra ara kodun
+      bellekte olduğunu ve her çağrıyı sisteme ilettiğini söyler. İki
+      hata durumu denendi: ara kodu kullanımda bulan ikinci bir AAText
+      ve başka düzen sürümünden bir ara kod (yeniden başlatma ister).
 
 0.55  (02.12.2026)
       Kapatma artık yazı çizen programlarla yarışmıyor:

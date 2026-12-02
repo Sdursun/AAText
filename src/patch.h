@@ -16,7 +16,9 @@
  */
 #define AA_PATCH_NAME     "AAText.patch"
 #define AA_PATCH_MAGIC    0x41415450    /* 'AATP' */
+#ifndef AA_PATCH_VERSION         /* -D for testing the mismatch path */
 #define AA_PATCH_VERSION  1
+#endif
 #define AA_PATCH_FUNCS    4             /* Text, TextLength, TextExtent, TextFit */
 
 struct AAPatchBlock
@@ -60,5 +62,18 @@ void aa_Remove(void);
 
 /* For the STATUS message. */
 BOOL aa_MeasuringPatched(void); /* TextLength() etc. hooked too */
+
+/* What "AAText STATUS" shows about the block; works without aa_Install(). */
+struct AAPatchInfo
+{
+    APTR    block;      /* NULL: no block in memory */
+    UWORD   version;    /* its layout version */
+    UWORD   size;
+    BOOL    active;     /* an AAText has its Text() hook set */
+    LONG    vectors;    /* how many of the four vectors point at its stubs,
+                           -1 if the version is not ours */
+};
+
+void aa_PatchInfo(struct GfxBase *gfx, struct AAPatchInfo *pi);
 
 #endif

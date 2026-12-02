@@ -433,3 +433,30 @@ BOOL aa_MeasuringPatched(void)
 {
     return aa_Measuring;
 }
+
+void aa_PatchInfo(struct GfxBase *gfx, struct AAPatchInfo *pi)
+{
+    struct AAPatchBlock *b;
+    LONG i;
+
+    memset(pi, 0, sizeof(*pi));
+    Forbid();
+    b = (struct AAPatchBlock *)FindSemaphore((STRPTR)AA_PATCH_NAME);
+    if (b && b->magic == AA_PATCH_MAGIC)
+    {
+        pi->block = b;
+        pi->version = b->version;
+        pi->size = b->size;
+        pi->vectors = -1;
+        if (b->version == AA_PATCH_VERSION)
+        {
+            pi->active = b->hook[P_TEXT] != NULL;
+            pi->vectors = 0;
+            for (i = 0; i < P_COUNT; i++)
+                if (*(APTR *)((UBYTE *)gfx + patch_lvo[i] + 2) ==
+                    (APTR)((UBYTE *)b + b->entry[i]))
+                    pi->vectors++;
+        }
+    }
+    Permit();
+}

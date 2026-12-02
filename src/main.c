@@ -98,6 +98,39 @@ static BOOL ReplyOk(struct AAMessage *m)
     return FALSE;
 }
 
+/* "AAText STATUS": the permanent patch block, also without AAText. */
+static void PrintPatchInfo(BOOL running)
+{
+    struct GfxBase *gfx;
+    struct AAPatchInfo pi;
+    LONG args[4];
+
+    gfx = (struct GfxBase *)OpenLibrary((CONST_STRPTR)"graphics.library", 39);
+    if (!gfx)
+        return;
+    aa_PatchInfo(gfx, &pi);
+    CloseLibrary((struct Library *)gfx);
+    if (!pi.block)
+        return;
+
+    args[0] = (LONG)pi.block;
+    args[1] = pi.size;
+    args[2] = pi.version;
+    args[3] = pi.vectors;
+    if (pi.vectors < 0)
+        MsgFmt("  patch stub: $%08lx, %ld bytes, of another AAText version "
+               "(layout %ld)\n", args);
+    else if (running)
+        MsgFmt("  patch stub: $%08lx, %ld bytes, layout %ld, "
+               "%ld of 4 vectors point at it\n", args);
+    else
+        MsgFmt("  patch stub: $%08lx, %ld bytes, layout %ld, passes all "
+               "calls to the system until the next reboot\n", args);
+    if (pi.vectors >= 0 && pi.vectors < 4)
+        Msg("  (another program patched some of these functions after "
+            "AAText)\n");
+}
+
 static int Controller(BOOL reload, BOOL status)
 {
     struct AAMessage *m;
@@ -123,7 +156,11 @@ static int Controller(BOOL reload, BOOL status)
 
         m = aa_SendCommand(AACMD_STATUS, NULL, NULL, 250);
         if (!ReplyOk(m))
+        {
+            if (m == AACLIENT_NOTRUNNING)
+                PrintPatchInfo(FALSE);
             return RETURN_WARN;
+        }
         args[0] = (LONG)m->versionstr;
         args[1] = (LONG)((m->flags & AASTAT_PASSTHROUGH) ? " (inactive)" : "");
         args[2] = m->numfaces;
@@ -147,6 +184,7 @@ static int Controller(BOOL reload, BOOL status)
                "  glyph cache: %ld glyphs, %ld of %ld KB\n"
                "  font files: %ld KB loaded, limit %ld KB (0: none)\n", args);
         aa_FreeReply(m);
+        PrintPatchInfo(TRUE);
     }
     return RETURN_OK;
 }

@@ -16,7 +16,9 @@
 
 #include "prefs.h"
 
+#ifndef AA_PORTNAME             /* -D for testing a second instance */
 #define AA_PORTNAME     "AAText"
+#endif
 #define AAMSG_MAGIC     0x41415458UL        /* 'AATX' */
 #define AAMSG_VERSION   9       /* 2: AAPrefs.kerning (0.12), 3: aga,
                                    4: antialias, 5: subpixel, 6: fontmem,
