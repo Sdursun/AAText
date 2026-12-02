@@ -235,8 +235,7 @@ static void HandleMessage(struct AAMessage *m)
         case AACMD_STATUS:
             strncpy(m->versionstr, version + 6, sizeof(m->versionstr) - 1);
             m->flags = (prefs.autodetect ? AASTAT_AUTODETECT : 0) |
-                       (aa_MeasuringPatched() ? AASTAT_MEASURING : 0) |
-                       (aa_IsPassthrough() ? AASTAT_PASSTHROUGH : 0);
+                       (aa_MeasuringPatched() ? AASTAT_MEASURING : 0);
             aa_GlyphsStatus(&m->numfonts, &m->numfaces, &m->facebytes,
                             &m->cachebytes,
                             &m->cacheglyphs);
@@ -611,9 +610,15 @@ int main(int argc, char **argv)
     port->mp_Node.ln_Pri = 0;
     AddPort(port);
 
-    if (!aa_Install(GfxBase, anyreal))
+    i = aa_Install(GfxBase, anyreal);
+    if (i != AA_INST_OK)
     {
-        Msg("AAText: could not install the patch.\n");
+        Msg(i == AA_INST_VERSION ?
+            "AAText: the patch of another AAText version is still in "
+            "memory.\nReboot, then start AAText again.\n" :
+            i == AA_INST_BUSY ?
+            "AAText: another AAText still uses the patch.\n" :
+            "AAText: could not install the patch.\n");
         RemPort(port);
         DeleteMsgPort(port);
         Cleanup();
@@ -663,15 +668,11 @@ int main(int argc, char **argv)
             continue;
         /*
          * aa_Remove() waits until no task is inside our code; a task
-         * waiting for us there would never leave. No more waits; in
-         * pass-through mode nothing needs the helper either.
+         * waiting for us there would never leave. No more waits.
          */
         aa_SetHelper(NULL, 0);
-        if (aa_Remove())
-            break;
-        Msg("AAText: another program has patched Text() after AAText.\n"
-            "Cannot remove safely; continuing in pass-through mode.\n"
-            "Remove the other program first, then try again.\n");
+        aa_Remove();
+        break;
     }
 
     aa_SetHelper(NULL, 0);

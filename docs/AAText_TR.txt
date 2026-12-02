@@ -12,9 +12,10 @@ olarak bulunur ve her boyutta, doğru karakter setiyle (Türkçe, Orta
 Avrupa vb. kod sayfaları dahil) yumuşak çizilir. topaz gibi bitmap
 fontlara dokunulmaz.
 
-AAText hiçbir sistem kütüphanesinin yerine geçmez. Çalıştığı sürece
-graphics.library'nin dört fonksiyonunu yakalar, kapatıldığında bu
-yamaları temiz şekilde kaldırır.
+AAText hiçbir sistem kütüphanesinin yerine geçmez. graphics.library'nin
+dört fonksiyonunu bir kez yakalar; kapatıldığında yaklaşık 400 baytlık
+küçük bir ara kod bir sonraki açılışa kadar bellekte kalır ve her
+çağrıyı doğrudan sisteme iletir.
 
 
 Gereksinimler
@@ -163,10 +164,10 @@ tıklayarak - çalışan kopyayı durdurur; böylece ikon bir aç/kapa
 düğmesi gibi kullanılabilir. Sürecine Ctrl-C (veya Break) göndermek de
 onu durdurur.
 
-AAText'ten sonra başka bir program aynı fonksiyonları yamaladıysa
-AAText güvenle kaldırılamaz. Bu durumda kendini devre dışı bırakır
-(bütün yazılar yeniden sistem tarafından çizilir) ve bellekte kalır;
-önce diğer programı kapatıp yeniden deneyin.
+AAText'ten sonra başka bir program aynı fonksiyonları yamalamış olsa
+bile AAText her zaman kapatılabilir: yamalar, her çağrıyı sisteme
+ileten küçük bir ara kod olarak yerinde kalır ve yeniden başlatılan
+AAText onları tekrar kullanır.
 
 
 Ayar programı
@@ -621,6 +622,16 @@ Lütfen debug sürümünün çıktısını ekleyin:
 
 Geçmiş
 ------
+
+0.55  (henüz yayınlanmadı)
+      Kapatma artık yazı çizen programlarla yarışmıyor:
+      graphics.library fonksiyonları her açılışta bir kez, küçük ve
+      kalıcı bir ara kod üzerinden yamalanır (yaklaşık 400 bayt, genel
+      semafor "AAText.patch"). QUIT yalnızca onu geçiş moduna alır ve
+      AAText'in kodunda kimse kalmayana kadar bekler; yeniden başlatılan
+      AAText onu tekrar açar. AAText'ten sonra başka bir program aynı
+      fonksiyonları yamalamışsa da kapatma artık çalışır (önceden:
+      "continuing in pass-through mode").
 
 0.54  (02.12.2026)
       AATextManager: başka adla kurulan uzun bir font adı sonundan

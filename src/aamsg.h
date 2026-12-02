@@ -41,7 +41,8 @@ enum
 /* status flags */
 #define AASTAT_AUTODETECT   0x01
 #define AASTAT_MEASURING    0x02    /* TextLength() etc. are patched */
-#define AASTAT_PASSTHROUGH  0x04    /* could not be removed, inactive */
+#define AASTAT_PASSTHROUGH  0x04    /* AAText 0.54 and older: could not
+                                       be removed, inactive */
 
 struct AAMessage
 {

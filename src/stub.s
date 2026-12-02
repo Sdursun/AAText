@@ -1,24 +1,7 @@
 | AAText - assembly entry points
-|
-| aa_TextStub replaces graphics.library/Text() (LVO -60):
-|     Text(rp, string, count)  A1, A0, D0   with GfxBase in A6
-| It bumps the use counter (so removal can wait for callers to leave)
-| and forwards everything to the C hook using the stack calling convention.
 
         .text
         .even
-
-        .globl  _aa_TextStub
-_aa_TextStub:
-        addq.l  #1,_aa_UseCount
-        move.l  %a6,-(%sp)              | struct GfxBase *gfx
-        move.l  %d0,-(%sp)              | LONG count (low word is the WORD arg)
-        move.l  %a0,-(%sp)              | CONST_STRPTR string
-        move.l  %a1,-(%sp)              | struct RastPort *rp
-        jsr     _aa_TextHook
-        lea     16(%sp),%sp
-        subq.l  #1,_aa_UseCount
-        rts
 
 | RawDoFmt() putchar callback: character in D0, forwarded to
 | exec/RawPutChar() (LVO -516), which writes to the serial port.
@@ -53,57 +36,6 @@ _aa_CallOnStack:
         jsr     -732(%a6)               | StackSwap: back on the old stack
         move.l  %d2,%d0
         movem.l (%sp)+,%d2/%a2-%a3/%a6
-        rts
-
-| ---------------------------------------------------------------------
-| Measuring functions (real metrics mode). Same pattern as aa_TextStub:
-| use counter, then the C hook with stack arguments; result in D0.
-
-| TextLength(rp, string, count)   A1, A0, D0
-        .globl  _aa_TextLengthStub
-_aa_TextLengthStub:
-        addq.l  #1,_aa_UseCount
-        move.l  %a6,-(%sp)
-        move.l  %d0,-(%sp)
-        move.l  %a0,-(%sp)
-        move.l  %a1,-(%sp)
-        jsr     _aa_TextLengthHook
-        lea     16(%sp),%sp
-        subq.l  #1,_aa_UseCount
-        rts
-
-| TextExtent(rp, string, count, textExtent)   A1, A0, D0, A2
-        .globl  _aa_TextExtentStub
-_aa_TextExtentStub:
-        addq.l  #1,_aa_UseCount
-        move.l  %a6,-(%sp)
-        move.l  %a2,-(%sp)
-        move.l  %d0,-(%sp)
-        move.l  %a0,-(%sp)
-        move.l  %a1,-(%sp)
-        jsr     _aa_TextExtentHook
-        lea     20(%sp),%sp
-        subq.l  #1,_aa_UseCount
-        rts
-
-| TextFit(rp, string, strLen, textExtent, constrainingExtent,
-|         strDirection, constrainingBitWidth, constrainingBitHeight)
-|   A1, A0, D0, A2, A3, D1, D2, D3
-        .globl  _aa_TextFitStub
-_aa_TextFitStub:
-        addq.l  #1,_aa_UseCount
-        move.l  %a6,-(%sp)
-        move.l  %d3,-(%sp)
-        move.l  %d2,-(%sp)
-        move.l  %d1,-(%sp)
-        move.l  %a3,-(%sp)
-        move.l  %a2,-(%sp)
-        move.l  %d0,-(%sp)
-        move.l  %a0,-(%sp)
-        move.l  %a1,-(%sp)
-        jsr     _aa_TextFitHook
-        lea     36(%sp),%sp
-        subq.l  #1,_aa_UseCount
         rts
 
 | ---------------------------------------------------------------------

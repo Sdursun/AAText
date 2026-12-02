@@ -10,6 +10,8 @@
 #include <graphics/text.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
+#include <stddef.h>
+#include <string.h>
 
 #include "patch.h"
 #include "render.h"
@@ -18,11 +20,12 @@
 
 #define AA_MAX_TASKS 32
 
+/* permstub.s */
+extern UBYTE aa_PermBlock[], aa_PermBlockEnd[];
+extern UBYTE aa_PermText[], aa_PermTextLength[], aa_PermTextExtent[],
+             aa_PermTextFit[];
+
 /* stub.s */
-extern void aa_TextStub(void);
-extern void aa_TextLengthStub(void);
-extern void aa_TextExtentStub(void);
-extern void aa_TextFitStub(void);
 extern LONG aa_CallTextLength(APTR fn, struct RastPort *rp, CONST_STRPTR s,
                               LONG count, struct GfxBase *gfx);
 extern LONG aa_CallTextExtent(APTR fn, struct RastPort *rp, CONST_STRPTR s,
@@ -34,10 +37,14 @@ extern ULONG aa_CallTextFit(APTR fn, struct RastPort *rp, CONST_STRPTR s,
                             LONG bitwidth, LONG bitheight,
                             struct GfxBase *gfx);
 
-volatile LONG aa_UseCount;
+/* permstub.s must lay out its template like struct AAPatchBlock */
+typedef char aa_check_use[offsetof(struct AAPatchBlock, usecount) == 56 ? 1 : -1];
+typedef char aa_check_hook[offsetof(struct AAPatchBlock, hook) == 60 ? 1 : -1];
+typedef char aa_check_orig[offsetof(struct AAPatchBlock, orig) == 76 ? 1 : -1];
+typedef char aa_check_size[sizeof(struct AAPatchBlock) == 148 ? 1 : -1];
 
-static struct GfxBase *aa_GfxBase;
-static volatile BOOL aa_Passthrough;
+static struct AAPatchBlock *aa_Block;
+static BOOL aa_Measuring;
 
 /* Tasks currently inside the hook, for reentrancy protection. */
 static struct Task *aa_BusyTasks[AA_MAX_TASKS];
@@ -147,8 +154,9 @@ static void PrintStats(void)
 #endif
 
 /*
- * Patched graphics.library functions. Text() is always patched; the
- * three measuring functions only when a font uses real metrics.
+ * Patched graphics.library functions. All four vectors point at the
+ * permanent stubs; Text() is always hooked, the three measuring
+ * functions only when a font uses real metrics.
  */
 enum { P_TEXT, P_TEXTLENGTH, P_TEXTEXTENT, P_TEXTFIT, P_COUNT };
 
@@ -159,12 +167,11 @@ static const char *const patch_name[P_COUNT] =
     "Text", "TextLength", "TextExtent", "TextFit"
 };
 #endif
-static void (*const patch_stub[P_COUNT])(void) =
+static UBYTE *const patch_stub[P_COUNT] =
 {
-    aa_TextStub, aa_TextLengthStub, aa_TextExtentStub, aa_TextFitStub
+    aa_PermText, aa_PermTextLength, aa_PermTextExtent, aa_PermTextFit
 };
-static APTR aa_Orig[P_COUNT];
-static LONG aa_NumPatches;
+static APTR aa_Orig[P_COUNT];   /* copy of aa_Block->orig[] */
 
 /*
  * Call the original Text() (or whatever was in the vector before us)
@@ -227,19 +234,12 @@ static void LeaveTask(struct Task *me)
     }
 }
 
-/* Called from aa_TextStub with the original register arguments. */
+/* Called from the permanent Text() stub with the original register arguments. */
 void aa_TextHook(struct RastPort *rp, CONST_STRPTR string, LONG count,
                  struct GfxBase *gfx)
 {
-    struct Task *me;
+    struct Task *me = FindTask(NULL);
 
-    if (aa_Passthrough)
-    {
-        CallOrigText(rp, string, count, gfx);
-        return;
-    }
-
-    me = FindTask(NULL);
     if (!EnterTask(me))
     {
         CallOrigText(rp, string, count, gfx);
@@ -266,7 +266,7 @@ LONG aa_TextLengthHook(struct RastPort *rp, CONST_STRPTR string, LONG count,
 {
     struct AAMetricsCtx m;
 
-    if (!aa_Passthrough && aa_RealMetrics(rp, FindTask(NULL), &m))
+    if (aa_RealMetrics(rp, FindTask(NULL), &m))
         return aa_MLength(&m, string, (UWORD)count);
     return aa_CallTextLength(aa_Orig[P_TEXTLENGTH], rp, string, count, gfx);
 }
@@ -276,7 +276,7 @@ LONG aa_TextExtentHook(struct RastPort *rp, CONST_STRPTR string, LONG count,
 {
     struct AAMetricsCtx m;
 
-    if (!aa_Passthrough && aa_RealMetrics(rp, FindTask(NULL), &m))
+    if (aa_RealMetrics(rp, FindTask(NULL), &m))
     {
         aa_MExtent(&m, string, (UWORD)count, te);
         return te->te_Width;
@@ -292,83 +292,144 @@ ULONG aa_TextFitHook(struct RastPort *rp, CONST_STRPTR string, LONG len,
 {
     struct AAMetricsCtx m;
 
-    if (!aa_Passthrough && aa_RealMetrics(rp, FindTask(NULL), &m))
+    if (aa_RealMetrics(rp, FindTask(NULL), &m))
         return aa_MFit(&m, string, (UWORD)len, te, cte, (WORD)dir,
                        (UWORD)bitwidth, (UWORD)bitheight);
     return aa_CallTextFit(aa_Orig[P_TEXTFIT], rp, string, len, te, cte, dir,
                           bitwidth, bitheight, gfx);
 }
 
-BOOL aa_Install(struct GfxBase *gfx, BOOL measuring)
+/*
+ * Create the permanent block: copy the template, register it and point
+ * the vectors at it. Called in Forbid(); the hooks are still NULL, so
+ * every call is passed straight through from the first moment on.
+ */
+static struct AAPatchBlock *CreateBlock(struct GfxBase *gfx)
 {
+    ULONG size = aa_PermBlockEnd - aa_PermBlock;
+    struct AAPatchBlock *b;
     LONG i;
 
-    aa_GfxBase = gfx;
-    aa_Passthrough = FALSE;
-    aa_NumPatches = measuring ? P_COUNT : 1;
-
-    /* All vectors at once, so no caller sees a half-installed set. */
-    Forbid();
-    for (i = 0; i < aa_NumPatches; i++)
-        aa_Orig[i] = SetFunction((struct Library *)gfx, patch_lvo[i],
-                                 (APTR)patch_stub[i]);
+    b = AllocMem(size, MEMF_PUBLIC);
+    if (!b)
+        return NULL;
+    CopyMem(aa_PermBlock, b, size);
+    b->magic = AA_PATCH_MAGIC;
+    b->version = AA_PATCH_VERSION;
+    b->size = (UWORD)size;
+    b->usecount = 0;
+    for (i = 0; i < P_COUNT; i++)
+    {
+        b->hook[i] = NULL;
+        b->entry[i] = (UWORD)(patch_stub[i] - aa_PermBlock);
+    }
+    b->owner = NULL;
+    strcpy(b->name, AA_PATCH_NAME);
     CacheClearU();
-    Permit();
 
-    for (i = 0; i < aa_NumPatches; i++)
-        D(("AAText: patched %s(), original at %lx\n",
-           (ULONG)patch_name[i], (ULONG)aa_Orig[i]));
-    return aa_Orig[P_TEXT] != NULL;
+    /* orig[] must be valid before the first caller arrives: Forbid() */
+    for (i = 0; i < P_COUNT; i++)
+        b->orig[i] = SetFunction((struct Library *)gfx, patch_lvo[i],
+                                 (APTR)((UBYTE *)b + b->entry[i]));
+    CacheClearU();
+
+    memset(&b->sem, 0, sizeof(b->sem));
+    b->sem.ss_Link.ln_Name = b->name;
+    b->sem.ss_Link.ln_Pri = 0;
+    AddSemaphore(&b->sem);  /* also initialises it */
+    return b;
 }
 
-BOOL aa_Remove(void)
+LONG aa_Install(struct GfxBase *gfx, BOOL measuring)
 {
+    struct AAPatchBlock *b;
+    BOOL created = FALSE;
     LONG i;
 
     Forbid();
-    /*
-     * Jump table entry: JMP abs.l (0x4EF9) followed by the address.
-     * Only restore if every vector still points to us; otherwise
-     * another program patched on top and we must stay (pass-through).
-     */
-    for (i = 0; i < aa_NumPatches; i++)
+    b = (struct AAPatchBlock *)FindSemaphore((STRPTR)AA_PATCH_NAME);
+    if (b)
     {
-        APTR current = *(APTR *)((UBYTE *)aa_GfxBase + patch_lvo[i] + 2);
-
-        if (current != (APTR)patch_stub[i])
+        if (b->magic != AA_PATCH_MAGIC || b->version != AA_PATCH_VERSION)
         {
-            aa_Passthrough = TRUE;
             Permit();
-            D(("AAText: %s() vector is %lx (not ours), staying in "
-               "pass-through\n", (ULONG)patch_name[i], (ULONG)current));
-            return FALSE;
+            return AA_INST_VERSION;
+        }
+        if (b->owner)
+        {
+            Permit();
+            return AA_INST_BUSY;
         }
     }
-    for (i = 0; i < aa_NumPatches; i++)
-        SetFunction((struct Library *)aa_GfxBase, patch_lvo[i], aa_Orig[i]);
-    CacheClearU();
+    else
+    {
+        b = CreateBlock(gfx);
+        if (!b)
+        {
+            Permit();
+            return AA_INST_NOMEM;
+        }
+        created = TRUE;
+    }
+    for (i = 0; i < P_COUNT; i++)
+        aa_Orig[i] = b->orig[i];
+    aa_Block = b;
+    aa_Measuring = measuring;
+    b->owner = FindTask(NULL);
+    /* the hooks go live last, all in one Forbid() */
+    b->hook[P_TEXT] = (APTR)aa_TextHook;
+    if (measuring)
+    {
+        b->hook[P_TEXTLENGTH] = (APTR)aa_TextLengthHook;
+        b->hook[P_TEXTEXTENT] = (APTR)aa_TextExtentHook;
+        b->hook[P_TEXTFIT] = (APTR)aa_TextFitHook;
+    }
     Permit();
 
-    /* Wait until no task is executing inside our code. */
-    while (aa_UseCount)
+    D(("AAText: patch block at %lx (%s), measuring %ld\n", (ULONG)b,
+       (ULONG)(created ? "new" : "found"), (LONG)measuring));
+    for (i = 0; i < P_COUNT; i++)
+        D(("AAText: %s() stub %lx, original at %lx\n",
+           (ULONG)patch_name[i], (ULONG)((UBYTE *)b + b->entry[i]),
+           (ULONG)b->orig[i]));
+    (void)created;
+    return AA_INST_OK;
+}
+
+void aa_Remove(void)
+{
+    struct AAPatchBlock *b = aa_Block;
+    LONG i;
+
+    if (!b)
+        return;
+    Forbid();
+    for (i = 0; i < P_COUNT; i++)
+        b->hook[i] = NULL;
+    Permit();
+
+    /*
+     * New callers pass straight through now. Wait for those still in a
+     * hook; once the counter is 0 nobody can be in our code: the stubs
+     * raise it before they read the hook pointer and lower it only after
+     * the hook has returned to them.
+     */
+    while (b->usecount)
         Delay(2);
-    /* A caller may still be between "subq" and "rts" in a stub. */
-    Delay(10);
+
+    Forbid();
+    b->owner = NULL;
+    Permit();
+    aa_Block = NULL;
 
 #ifdef DEBUG
     PrintStats();
     aa_PrintRenderStats();
 #endif
-    D(("AAText: removed\n"));
-    return TRUE;
-}
-
-BOOL aa_IsPassthrough(void)
-{
-    return aa_Passthrough;
+    D(("AAText: hooks removed, stubs stay at %lx\n", (ULONG)b));
 }
 
 BOOL aa_MeasuringPatched(void)
 {
-    return aa_NumPatches > 1;
+    return aa_Measuring;
 }

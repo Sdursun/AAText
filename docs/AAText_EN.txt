@@ -12,8 +12,9 @@ correct character set (including Turkish, Central European etc. code
 pages). Bitmap fonts such as topaz are left untouched.
 
 AAText does not replace any system library. It patches four
-graphics.library functions while it runs and removes the patches
-cleanly when you quit it.
+graphics.library functions once; when you quit it, a tiny stub of about
+400 bytes stays in memory until the next reboot and passes every call
+straight on to the system.
 
 
 Requirements
@@ -153,10 +154,10 @@ Starting AAText a second time - from Shell or by double-clicking its
 icon - stops the running copy, so the icon works as an on/off switch.
 Ctrl-C (or Break) on its process stops it as well.
 
-If another program patched the same functions after AAText, AAText
-cannot be removed safely. It then switches itself off (all text is drawn
-by the system again) and stays in memory; quit the other program first
-and try again.
+AAText can always be quit, also when another program patched the same
+functions after it: the patches stay in place as a small stub that
+passes every call to the system, and a restarted AAText uses them
+again.
 
 
 Preferences program
@@ -601,6 +602,16 @@ Please include the output of the debug version:
 
 History
 -------
+
+0.55  (not released yet)
+      Quitting no longer races with programs that are drawing text:
+      the graphics.library functions are patched once per boot through
+      a small permanent stub (about 400 bytes, public semaphore
+      "AAText.patch"). QUIT only switches it to pass-through and waits
+      until nobody is inside AAText's code; a restarted AAText switches
+      it back on. Quitting now also works when another program patched
+      the same functions after AAText (was: "continuing in pass-through
+      mode").
 
 0.54  (02.12.2026)
       AATextManager: a long font name installed under another name

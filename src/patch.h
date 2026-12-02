@@ -2,27 +2,63 @@
 #define AATEXT_PATCH_H
 
 #include <exec/types.h>
+#include <exec/semaphores.h>
 #include <graphics/gfxbase.h>
 
-/* Number of tasks currently executing inside our patch code. */
-extern volatile LONG aa_UseCount;
+/*
+ * The permanent patch block (template in permstub.s). It is allocated by
+ * the first AAText after boot, never freed and found again through its
+ * public semaphore. The vectors of the four functions point at the stubs
+ * inside it from then on; AAText only sets and clears the hook pointers.
+ * The layout is shared with permstub.s and with every later AAText that
+ * finds the block, so fields are only ever added in the reserved space,
+ * with a new version number when the stubs themselves change.
+ */
+#define AA_PATCH_NAME     "AAText.patch"
+#define AA_PATCH_MAGIC    0x41415450    /* 'AATP' */
+#define AA_PATCH_VERSION  1
+#define AA_PATCH_FUNCS    4             /* Text, TextLength, TextExtent, TextFit */
+
+struct AAPatchBlock
+{
+    struct SignalSemaphore sem;         /* ln_Name = name[] */
+    UWORD           pad;
+    ULONG           magic;              /* AA_PATCH_MAGIC */
+    UWORD           version;            /* AA_PATCH_VERSION */
+    UWORD           size;               /* bytes, code included */
+    volatile LONG   usecount;           /* tasks inside a hook */
+    APTR volatile   hook[AA_PATCH_FUNCS];   /* NULL: call the original */
+    APTR            orig[AA_PATCH_FUNCS];   /* from SetFunction() */
+    UWORD           entry[AA_PATCH_FUNCS];  /* stub offsets in the block */
+    struct Task    *owner;              /* AAText process using it, or NULL */
+    ULONG           reserved[7];
+    char            name[16];
+    /* the stub code follows */
+};
+
+/* aa_Install() results */
+#define AA_INST_OK        0
+#define AA_INST_NOMEM     1
+#define AA_INST_VERSION   2     /* a block of another version is in memory */
+#define AA_INST_BUSY      3     /* another AAText still uses the block */
 
 /*
- * Install the Text() patch, and with measuring also TextLength(),
- * TextExtent() and TextFit() (real metrics mode). TRUE on success.
+ * Attach to the patch block (creating it and patching graphics.library
+ * on the first start after boot) and activate the Text() hook, with
+ * measuring also the TextLength(), TextExtent() and TextFit() hooks
+ * (real metrics mode). Returns AA_INST_...
  */
-BOOL aa_Install(struct GfxBase *gfx, BOOL measuring);
+LONG aa_Install(struct GfxBase *gfx, BOOL measuring);
 
 /*
- * Try to remove the patch. Returns TRUE if the original vector was
- * restored and no task is executing our code any more; the program may
- * then exit. Returns FALSE if another program has patched Text() on top
- * of us: the patch then stays in memory in pass-through mode.
+ * Deactivate the hooks and wait until no task executes our code any
+ * more; the program may then exit. The stubs stay in memory and pass
+ * every call straight to the original functions until AAText starts
+ * again. Always succeeds.
  */
-BOOL aa_Remove(void);
+void aa_Remove(void);
 
 /* For the STATUS message. */
-BOOL aa_IsPassthrough(void);    /* removal failed, patch inactive */
-BOOL aa_MeasuringPatched(void); /* TextLength() etc. patched too */
+BOOL aa_MeasuringPatched(void); /* TextLength() etc. hooked too */
 
 #endif
