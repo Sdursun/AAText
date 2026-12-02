@@ -677,6 +677,12 @@ Geçmiş
       kutuları kapsıyordu; büyük bir ekran fontunda 300 piksellik bir
       etiket için az geliyordu (ShapeShifter'ın CPU ayarlarındaki son
       onay kutuları).
+      Etiketlerdeki altı çizili harfler artık ötekilerden koyu değil.
+      Intuition böyle bir etiketi çizer, sonra o harfi altı çizili
+      olarak bir kez daha üstüne çizer ("Save", sonra "S"). AAText'in
+      biraz önce çizdiği yazının üstüne çizilen yazı artık, bitmap
+      yazıda olduğu gibi ikisinin birleşimini veriyor; harf iki kez
+      karıştırılmıyor.
 
 0.56  (02.12.2026)
       AATextPrefs: "Düzen > Yavaş işlemci için (68020/030)" daha hızlı

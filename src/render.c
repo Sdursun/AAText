@@ -21,6 +21,7 @@
 #include <intuition/screens.h>
 #include <intuition/intuitionbase.h>
 #include <dos/dosextens.h>
+#include <clib/macros.h>
 #include <proto/exec.h>
 #include <proto/graphics.h>
 #ifdef DEBUG
@@ -175,6 +176,7 @@ void aa_RenderReconfigure(const struct AAPrefs *prefs)
 }
 
 static void FreePal(void);
+static void FreeUnion(void);
 static struct SignalSemaphore aa_RedrawLock;
 
 BOOL aa_RenderInit(const struct AAPrefs *prefs)
@@ -234,6 +236,7 @@ void aa_RenderCleanup(void)
         aa_Blend[i] = NULL;
     }
     FreePal();
+    FreeUnion();
     aa_DirectCleanup();
 #ifdef DEBUG
     if (aa_TimerOpen)
@@ -1657,6 +1660,193 @@ static void RedrawKeep(LONG slot, const UBYTE *buf, struct RastPort *rp,
     r->used = TRUE;
 }
 
+/*
+ * Text drawn in JAM1 over part of a string drawn a moment ago. Intuition
+ * draws an IntuiText label, then the underscored letter once more with
+ * the underline on top ("Save", then "S" underlined). With bitmap text
+ * the letter's pixels are only set again. Blended twice, that letter
+ * would get darker than the others. So the last JAM1 draws keep the
+ * background they were drawn on and the pixels they left: where the
+ * screen still shows exactly those pixels, the new text is drawn on that
+ * background, and each colour channel takes the one of the two results
+ * nearer to the pen colour (the larger coverage). That is what two
+ * bitmap draws in JAM1 give: the union of both.
+ */
+#define AA_UNION_SLOTS    8
+#define AA_UNION_MAXBUF   (32 * 1024)      /* bytes of the text box */
+#define AA_RGB_MASK       0xFFFFFF00UL     /* RGBA: alpha not compared */
+
+struct AAUnion
+{
+    struct BitMap *bm;
+    struct Layer *layer;
+    WORD x, y, w, h, sx, sy;
+    ULONG fg;                       /* 0x00RRGGBB */
+    ULONG stamp;                    /* larger: newer */
+    ULONG cap;                      /* bytes in mem */
+    ULONG *mem;                     /* background, then result: w * h each */
+};
+
+static struct AAUnion aa_Union[AA_UNION_SLOTS];
+static ULONG aa_UnionStamp;
+/* per pixel of the new box: 0, or 1 + the slot whose result it showed */
+static UBYTE aa_UnionMask[AA_UNION_MAXBUF / AA_BPP];
+
+static void FreeUnion(void)
+{
+    LONG i;
+
+    for (i = 0; i < AA_UNION_SLOTS; i++)
+    {
+        if (aa_Union[i].mem)
+            FreeVec(aa_Union[i].mem);
+        aa_Union[i].mem = NULL;
+        aa_Union[i].cap = 0;
+        aa_Union[i].bm = NULL;
+    }
+}
+
+/*
+ * With aa_RedrawLock held, buf holding what is on the screen now, before
+ * drawing. Pixels that still show a kept result get that draw's
+ * background back. Returns the slot this draw is kept in (its background
+ * already copied), or -1. *any: some pixels were replaced.
+ */
+static LONG UnionBegin(ULONG *buf, struct RastPort *rp, LONG x, LONG y,
+                       LONG w, LONG h, LONG sx, LONG sy, ULONG fg, BOOL *any)
+{
+    LONG i, victim = -1, px, py;
+    ULONG used = 0, need = (ULONG)w * h * AA_BPP * 2;
+    struct AAUnion *u;
+
+    *any = FALSE;
+    if ((ULONG)w * h * AA_BPP > AA_UNION_MAXBUF)
+        return -1;
+    memset(aa_UnionMask, 0, w * h);
+
+    for (i = 0; i < AA_UNION_SLOTS; i++)
+    {
+        LONG x0, y0, x1, y1;
+        const ULONG *ub, *ur;
+
+        u = &aa_Union[i];
+        if (!u->bm || u->bm != rp->BitMap || u->layer != rp->Layer ||
+            u->fg != fg)
+            continue;
+        /* overlap of the visible parts, in rastport coordinates */
+        x0 = MAX(x + sx, u->x + u->sx);
+        y0 = MAX(y + sy, u->y + u->sy);
+        x1 = MIN(x + w, u->x + u->w);
+        y1 = MIN(y + h, u->y + u->h);
+        if (x0 >= x1 || y0 >= y1)
+            continue;
+        used |= 1UL << i;
+        ub = u->mem;
+        ur = u->mem + u->w * u->h;
+        for (py = y0; py < y1; py++)
+        {
+            ULONG *b = buf + (py - y) * w;
+            UBYTE *m = aa_UnionMask + (py - y) * w;
+            LONG uo = (py - u->y) * u->w - u->x;
+
+            for (px = x0; px < x1; px++)
+            {
+                if (!m[px - x] &&
+                    !((b[px - x] ^ ur[uo + px]) & AA_RGB_MASK))
+                {
+                    b[px - x] = ub[uo + px];
+                    m[px - x] = (UBYTE)(i + 1);
+                    *any = TRUE;
+                }
+            }
+        }
+    }
+
+    /* keep this draw in the oldest slot whose result is not needed now */
+    for (i = 0; i < AA_UNION_SLOTS; i++)
+        if (!(used & (1UL << i)) &&
+            (victim < 0 || aa_Union[i].stamp < aa_Union[victim].stamp))
+            victim = i;
+    if (victim < 0)
+        return -1;
+    u = &aa_Union[victim];
+    if (u->cap < need)
+    {
+        /* rare: slots only grow, in 4 KB steps */
+        ULONG cap = (need + 4095) & ~4095UL;
+
+        if (u->mem)
+            FreeVec(u->mem);
+        u->bm = NULL;
+        u->cap = 0;
+        if (!(u->mem = AllocVec(cap, MEMF_ANY)))
+            return -1;
+        u->cap = cap;
+    }
+    u->bm = NULL;                   /* incomplete until UnionEnd() */
+    CopyMem(buf, u->mem, w * h * AA_BPP);
+    return victim;
+}
+
+/* After drawing, lock still held: unite the replaced pixels with the
+   results they showed, and keep this draw's result. */
+static void UnionEnd(LONG slot, BOOL any, ULONG *buf, struct RastPort *rp,
+                     LONG x, LONG y, LONG w, LONG h, LONG sx, LONG sy,
+                     ULONG fg)
+{
+    struct AAUnion *u;
+    LONG px, py;
+
+    if (any)
+    {
+        UBYTE f[3];
+
+        f[0] = fg >> 16;
+        f[1] = fg >> 8;
+        f[2] = fg;
+        for (py = sy; py < h; py++)
+        {
+            UBYTE *b = (UBYTE *)(buf + py * w);
+            const UBYTE *m = aa_UnionMask + py * w;
+
+            for (px = sx; px < w; px++)
+            {
+                const struct AAUnion *o;
+                const UBYTE *r;
+                LONG c;
+
+                if (!m[px])
+                    continue;
+                o = &aa_Union[m[px] - 1];
+                r = (const UBYTE *)(o->mem + o->w * o->h +
+                                    (y + py - o->y) * o->w + (x + px - o->x));
+                for (c = 0; c < 3; c++)
+                {
+                    LONG nb = b[px * AA_BPP + c], nr = r[c];
+
+                    if ((nr > f[c] ? nr - f[c] : f[c] - nr) <
+                        (nb > f[c] ? nb - f[c] : f[c] - nb))
+                        b[px * AA_BPP + c] = nr;
+                }
+            }
+        }
+    }
+    if (slot < 0)
+        return;
+    u = &aa_Union[slot];
+    CopyMem(buf, u->mem + w * h, w * h * AA_BPP);
+    u->bm = rp->BitMap;
+    u->layer = rp->Layer;
+    u->x = x;
+    u->y = y;
+    u->w = w;
+    u->h = h;
+    u->sx = sx;
+    u->sy = sy;
+    u->fg = fg;
+    u->stamp = ++aa_UnionStamp;
+}
+
 static BOOL RenderReal(struct RastPort *rp, CONST_STRPTR string, WORD count,
                        struct AAFont *font)
 {
@@ -1702,8 +1892,8 @@ static BOOL RenderReal(struct RastPort *rp, CONST_STRPTR string, WORD count,
 
         if (buf)
         {
-            LONG slot = -1;
-            BOOL same = FALSE;
+            LONG slot = -1, uslot = -1;
+            BOOL same = FALSE, uany = FALSE;
             ULONG key;
 
             PenToRGB(vp, GetAPen(rp), fg);
@@ -1721,6 +1911,9 @@ static BOOL RenderReal(struct RastPort *rp, CONST_STRPTR string, WORD count,
                 ObtainSemaphore(&aa_RedrawLock);
                 same = RedrawSame(buf, rp, string, count, x, y, w, h, sx, sy,
                                   key, &slot);
+                if (!same)
+                    uslot = UnionBegin((ULONG *)buf, rp, x, y, w, h, sx, sy,
+                                       key, &uany);
             }
             TSTAMP(ts2);
 
@@ -1735,8 +1928,12 @@ static BOOL RenderReal(struct RastPort *rp, CONST_STRPTR string, WORD count,
             if (!(rp->DrawMode & JAM2))
             {
                 if (!same)
+                {
+                    UnionEnd(uslot, uany, (ULONG *)buf, rp, x, y, w, h, sx,
+                             sy, key);
                     RedrawKeep(slot, buf, rp, string, count, x, y, w, h, sx,
                                sy, key);
+                }
                 ReleaseSemaphore(&aa_RedrawLock);
             }
 
@@ -1833,10 +2030,10 @@ static BOOL RenderString(struct RastPort *rp, CONST_STRPTR string, WORD count)
     UBYTE *buf;
     BOOL palette;
     LONG sx = 0, sy = 0;           /* cropped columns and rows */
-    LONG x, y, w, h, slot = -1;
+    LONG x, y, w, h, slot = -1, uslot = -1;
     LONG adv, left, right;         /* cells, style overhang */
     UBYTE style = rp->AlgoStyle;   /* left to do algorithmically */
-    BOOL same = FALSE;
+    BOOL same = FALSE, uany = FALSE;
     ULONG key;
 #ifdef DEBUG
     ULONG ts0 = 0, ts1 = 0, ts2 = 0, ts3 = 0, ts4 = 0;
@@ -1964,6 +2161,9 @@ static BOOL RenderString(struct RastPort *rp, CONST_STRPTR string, WORD count)
         ObtainSemaphore(&aa_RedrawLock);
         same = RedrawSame(buf, rp, string, count, x, y, w, h, sx, sy, key,
                           &slot);
+        if (!same)
+            uslot = UnionBegin((ULONG *)buf, rp, x, y, w, h, sx, sy, key,
+                               &uany);
     }
     TSTAMP(ts2);
 
@@ -1983,7 +2183,10 @@ static BOOL RenderString(struct RastPort *rp, CONST_STRPTR string, WORD count)
     if (!(rp->DrawMode & JAM2))
     {
         if (!same)
+        {
+            UnionEnd(uslot, uany, (ULONG *)buf, rp, x, y, w, h, sx, sy, key);
             RedrawKeep(slot, buf, rp, string, count, x, y, w, h, sx, sy, key);
+        }
         ReleaseSemaphore(&aa_RedrawLock);
     }
 
