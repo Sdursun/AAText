@@ -1558,8 +1558,10 @@ static struct ViewPort *CanBlend(struct RastPort *rp, LONG x, LONG y,
  * drawn as usual.
  */
 #define AA_REDRAW_SLOTS   64
-#define AA_REDRAW_MAXSTR  64
-#define AA_REDRAW_MAXBUF  (22 * 1024)      /* bytes of the text box */
+#define AA_REDRAW_MAXSTR  128
+/* bytes of the text box: a long label on a big screen font (300 x 20
+   pixels, 24 KB) must fit, a Shell line across the screen need not */
+#define AA_REDRAW_MAXBUF  (96 * 1024)
 
 struct AARedraw
 {
@@ -1575,16 +1577,17 @@ struct AARedraw
 static struct AARedraw aa_Redraw[AA_REDRAW_SLOTS];
 static LONG aa_RedrawNext;
 
-/* rotate-xor over the visible part of a w x h RGB buffer: no
+/* rotate-xor over the visible part of a w x h RGBA buffer, one pixel
+   (ULONG, the buffers are longword aligned) per step: no
    multiplications, they are slow on a 68020 */
 static ULONG HashPixels(const UBYTE *buf, LONG w, LONG h, LONG sx, LONG sy)
 {
     ULONG hash = 0x9E3779B9UL;
-    LONG y, i, n = (w - sx) * AA_BPP;
+    LONG y, i, n = w - sx;
 
     for (y = sy; y < h; y++)
     {
-        const UBYTE *p = buf + (y * w + sx) * AA_BPP;
+        const ULONG *p = (const ULONG *)(buf + (y * w + sx) * AA_BPP);
 
         for (i = 0; i < n; i++)
             hash = ((hash << 5) | (hash >> 27)) ^ p[i];

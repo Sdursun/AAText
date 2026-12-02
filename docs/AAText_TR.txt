@@ -672,6 +672,11 @@ Geçmiş
       etiketi, input.device görevinde). Önceden bu etiketler programın
       kendi düz yazısının üstüne yumuşatılarak çiziliyor, çift ya da
       kalın görünüyordu (ShapeShifter'ın ayarları).
+      Aynı yere iki kez çizilen uzun etiketler artık kalınlaşmıyor:
+      kendi üstüne yeniden çizilen yazı denetimi yalnızca 22 KB'a kadar
+      kutuları kapsıyordu; büyük bir ekran fontunda 300 piksellik bir
+      etiket için az geliyordu (ShapeShifter'ın CPU ayarlarındaki son
+      onay kutuları).
 
 0.56  (02.12.2026)
       AATextPrefs: "Düzen > Yavaş işlemci için (68020/030)" daha hızlı

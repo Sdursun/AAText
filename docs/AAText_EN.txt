@@ -652,6 +652,10 @@ History
       input.device's task). Before, such labels were antialiased over
       the program's own plain text and looked doubled or bold
       (ShapeShifter's settings).
+      Long labels drawn twice at the same place no longer get bolder:
+      the check for text drawn again over itself covered only boxes up
+      to 22 KB, too small for a 300 pixel label in a big screen font
+      (the last checkboxes in ShapeShifter's CPU settings).
 
 0.56  (02.12.2026)
       AATextPrefs: "Edit > For Slow CPUs (68020/030)" sets the faster
