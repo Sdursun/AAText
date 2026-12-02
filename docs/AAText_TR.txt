@@ -183,6 +183,11 @@ satırında görürsünüz.
   Kullan    ayarları bir sonraki açılışa kadar kullanır (sadece ENV:)
   İptal     AAText'i önceki ayarlarına döndürür
 
+  Düzen > Yavaş işlemci için (68020/030): alt piksel kapalı, bitmap
+            fontun genişlikleri (gerçek ölçü ve kerning kapalı), hafif
+            hinting, en az 512 KB harf önbelleği; "Hız" bölümüne
+            bakın. Kaydet ya da Kullan ile kalır.
+
   Görünüm     yumuşatma açık/kapalı, alt piksel, LCD filtresi, gamma,
               hinting, gerçek harf genişlikleri, kerning, fontun
               kendi kalın/eğik dosyaları, önizleme
@@ -613,6 +618,20 @@ böyle sistemler bugün nadirdir. 68030 ve üstünde, PiStorm'da (Emu68)
 fark küçüktür ya da hiç hissedilmez. topaz gibi bitmap fontları AAText
 çizmez, onların hızı değişmez.
 
+Yavaş işlemcide AATextPrefs'teki "Düzen > Yavaş işlemci için
+(68020/030)" yardımcı olur. tests/textbench ile ölçüldü (Calibri 14,
+22, 30 ve DejaVu Sans 15, 24, birer satır, toplam; JIT'li WinUAE):
+
+                            ilk çizim       sonraki her çizim
+  alt piksel, gerçek ölçü     8,9 ms            0,41 ms
+  Yavaş işlemci için          6,1-7,0 ms        0,29-0,30 ms
+
+Yeniden çizilen yazı (harf önbelleğinden) yaklaşık %27, ilk kez çizilen
+yazı %20-30 daha hızlıdır. Kazancın neredeyse tamamı alt pikselin
+kapanmasından gelir (üç kat piksel hesaplanıp karıştırılır); gerçek
+ölçü ve kerning'i kapatmak az fark eder. Gerçek bir 68020/030'da
+ölçülmedi: oranlar benzer, süreler çok daha uzun olmalı.
+
 
 Kendi dilinize çeviri
 ---------------------
@@ -641,6 +660,11 @@ Geçmiş
 ------
 
 0.56  (henüz yayınlanmadı)
+      AATextPrefs: "Düzen > Yavaş işlemci için (68020/030)" daha hızlı
+      ayarları seçer (alt piksel kapalı, gerçek ölçü ve kerning yok,
+      hafif hinting, 512 KB önbellek); çizim yaklaşık %27 hızlanır,
+      "Hız" bölümüne bakın. tests/textbench ilk çağrıyı da (harflerin
+      hesaplanması) ölçer.
       AATextManager font biçimini denetler: web fontları (WOFF, WOFF2)
       ve sadece bitmap boyutları olan fontlar kurulmaz, her biri kendi
       mesajıyla. Kurulumdan sonra fontta kod sayfasının hangi

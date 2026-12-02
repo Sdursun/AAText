@@ -127,7 +127,8 @@
     S(MSG_FALLBACK_PICK,   159, "Choose...") \
     S(MSG_FALLBACK_OFF,    160, "None") \
     S(MSG_FALLBACK_TITLE,  161, "TrueType file for characters a font does not have") \
-    S(MSG_FALLBACK_NOTE,   162, "Characters a font does not have are drawn from this file instead of a box.")
+    S(MSG_FALLBACK_NOTE,   162, "Characters a font does not have are drawn from this file instead of a box.") \
+    S(MSG_MENU_SLOWCPU,    163, "For Slow CPUs (68020/030)")
 
 
 #define S(id, n, s) id = n,

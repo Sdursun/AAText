@@ -7,7 +7,9 @@
  *   textbench <name.font> <size> [calls] [jam2]
  *
  * calls: number of Text() calls (default 2000). "jam2" draws with JAM2
- * (background filled) instead of JAM1.
+ * (background filled) instead of JAM1. The first call, which renders the
+ * glyphs (a size not drawn before: AAText's cache is cold), is timed on
+ * its own.
  */
 
 #include <stdio.h>
@@ -82,9 +84,16 @@ int main(int argc, char **argv)
     SetDrMd(rp, jam2 ? JAM2 : JAM1);
     rows = 280 / tf->tf_YSize;
 
-    /* once outside the measurement: the font is loaded on first use */
+    /* once outside the measurement: the font is loaded and its glyphs
+       rendered on first use */
     Move(rp, win->BorderLeft + 4, win->BorderTop + 4 + tf->tf_Baseline);
+    freq = ReadEClock(&t0);
     Text(rp, (CONST_STRPTR)line, len);
+    ReadEClock(&t1);
+    us = ((double)(t1.ev_hi - t0.ev_hi) * 4294967296.0 +
+          (double)t1.ev_lo - (double)t0.ev_lo) * 1e6 / freq;
+    printf("%s %ld: first call %ld us\n", argv[1], (long)ta.ta_YSize,
+           (long)us);
     Delay(50);
 
     freq = ReadEClock(&t0);

@@ -173,6 +173,10 @@ while you try it out.
   Use     keeps them until the next reboot (ENV: only)
   Cancel  returns AAText to the settings it had before
 
+  Edit > For Slow CPUs (68020/030): subpixel off, the bitmap fonts'
+          widths (real metrics and kerning off), light hinting, glyph
+          cache at least 512 KB; see "Speed". Save or Use keeps it.
+
   Appearance  antialiasing on/off, subpixel, LCD filter, gamma,
               hinting, real character widths, kerning, bold and
               italic from the font's own files, preview
@@ -595,6 +599,20 @@ a 68030 or faster, and on PiStorm (Emu68), the difference is small to
 invisible. Bitmap fonts such as topaz are not drawn by AAText and keep
 their speed.
 
+On a slow CPU, AATextPrefs' "Edit > For Slow CPUs (68020/030)" helps.
+Measured with tests/textbench (Calibri 14, 22, 30 and DejaVu Sans 15,
+24, one line each, added up; WinUAE with JIT):
+
+                          first drawing    each later drawing
+  subpixel, real widths       8.9 ms            0.41 ms
+  For Slow CPUs               6.1-7.0 ms        0.29-0.30 ms
+
+Text drawn again (from the glyph cache) is about 27% faster, text drawn
+for the first time 20-30%. Nearly all of it comes from subpixel off
+(three times the pixels to render and mix); real metrics and kerning
+off change little. Not measured on a real 68020/030: the shares
+should be similar there, the times much longer.
+
 
 Translating
 -----------
@@ -621,6 +639,10 @@ History
 -------
 
 0.56  (not released yet)
+      AATextPrefs: "Edit > For Slow CPUs (68020/030)" sets the faster
+      settings (subpixel off, no real metrics and kerning, light
+      hinting, 512 KB cache); about 27% faster drawing, see "Speed".
+      tests/textbench also times the first call (glyphs rendered).
       AATextManager checks the font format: web fonts (WOFF, WOFF2)
       and fonts with bitmap sizes only are not installed, each with its
       own message. After installing it tells which characters of the

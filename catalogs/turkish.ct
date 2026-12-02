@@ -233,3 +233,5 @@ MSG_FALLBACK_TITLE
 Fontta olmayan karakterler için TrueType dosyası
 MSG_FALLBACK_NOTE
 Bir fontta olmayan karakterler kutu yerine bu dosyadan çizilir.
+MSG_MENU_SLOWCPU
+Yavaş işlemci için (68020/030)

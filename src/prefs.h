@@ -98,4 +98,11 @@ BOOL aa_ReadPrefs(struct AAPrefs *prefs, const char *path, BOOL report);
 /* The settings AAText uses without a preferences file. */
 void aa_DefaultPrefs(struct AAPrefs *prefs);
 
+/*
+ * The faster settings for a 68020/030 (AATextPrefs: Edit menu): no
+ * subpixel, the bitmap fonts' widths (no real metrics, no kerning),
+ * light hinting, a 512 KB glyph cache. The rest of prefs is kept.
+ */
+void aa_SlowCPUPrefs(struct AAPrefs *prefs);
+
 #endif

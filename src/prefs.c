@@ -423,6 +423,16 @@ void aa_DefaultPrefs(struct AAPrefs *prefs)
     prefs->fallback[0] = 0;
 }
 
+void aa_SlowCPUPrefs(struct AAPrefs *prefs)
+{
+    prefs->subpixel = AA_SUBPIXEL_OFF;
+    prefs->autoreal = FALSE;
+    prefs->kerning = FALSE;
+    prefs->hinting = AA_HINT_LIGHT;
+    if (prefs->cachekb < 512)
+        prefs->cachekb = 512;
+}
+
 BOOL aa_ReadPrefs(struct AAPrefs *prefs, const char *path, BOOL report)
 {
     BPTR fh;
