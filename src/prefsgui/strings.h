@@ -121,7 +121,13 @@
     S(MSG_DIRECTREAD,      153, "Read screen") \
     S(MSG_DR_AUTO,         154, "Automatic - the faster way") \
     S(MSG_DR_ON,           155, "Directly - faster on PiStorm") \
-    S(MSG_DR_OFF,          156, "ReadPixelArray - faster on WinUAE")
+    S(MSG_DR_OFF,          156, "ReadPixelArray - faster on WinUAE") \
+    S(MSG_FALLBACK,        157, "Fallback font") \
+    S(MSG_FALLBACK_NONE,   158, "(none)") \
+    S(MSG_FALLBACK_PICK,   159, "Choose...") \
+    S(MSG_FALLBACK_OFF,    160, "None") \
+    S(MSG_FALLBACK_TITLE,  161, "TrueType file for characters a font does not have") \
+    S(MSG_FALLBACK_NOTE,   162, "Characters a font does not have are drawn from this file instead of a box.")
 
 
 #define S(id, n, s) id = n,

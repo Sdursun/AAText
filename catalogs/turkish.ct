@@ -221,3 +221,15 @@ MSG_DR_ON
 Doğrudan - PiStorm'da daha hızlı
 MSG_DR_OFF
 ReadPixelArray - WinUAE'de daha hızlı
+MSG_FALLBACK
+Yedek font
+MSG_FALLBACK_NONE
+(yok)
+MSG_FALLBACK_PICK
+Seç...
+MSG_FALLBACK_OFF
+Yok
+MSG_FALLBACK_TITLE
+Fontta olmayan karakterler için TrueType dosyası
+MSG_FALLBACK_NOTE
+Bir fontta olmayan karakterler kutu yerine bu dosyadan çizilir.

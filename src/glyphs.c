@@ -178,6 +178,12 @@ static BOOL aa_AutoDetect;
 static BOOL aa_AutoReal;
 static BOOL aa_Kerning = TRUE;        /* fixed while AAText runs, like real */
 static BOOL aa_RealStyles = TRUE;     /* see aa_StyledFont() */
+/*
+ * The fallback face (prefs "fallback"): characters a font does not have
+ * are drawn from it. Kept loaded (TrimFaces() skips it); replaced only
+ * by aa_GlyphsReconfigure(), under the glyph lock.
+ */
+static struct AAFace *aa_Fallback;
 
 /*
  * aa_FindFont() runs for every Text() call, also for fonts AAText leaves
@@ -626,7 +632,7 @@ static void TrimFaces(const struct AAFace *keep)
         {
             struct AAFace *f = FACE(i);
 
-            if (f != keep && f->state == FACE_LOADED &&
+            if (f != keep && f != aa_Fallback && f->state == FACE_LOADED &&
                 (!oldest || f->lastuse < oldest->lastuse) && !FaceInUse(f))
                 oldest = f;
         }
@@ -805,6 +811,8 @@ static struct AAFont *AddFontEx(const char *name, UWORD ysize, UWORD px,
     f->real = real;
     f->face = face;
     f->ftsize = NULL;
+    f->fbsize = NULL;
+    memset(f->fbok, 0, sizeof(f->fbok));
     f->prepared = FALSE;
     f->failed = FALSE;
     f->mapped = mapped;
@@ -891,6 +899,9 @@ LONG aa_GlyphsInit(const struct AAPrefs *prefs, BOOL report)
         return 0;
     }
 
+    if (prefs->fallback[0])
+        aa_Fallback = GetFace(prefs->fallback, 0, NULL, report);
+
     for (i = 0; i < prefs->nummaps; i++)
     {
         const struct AAMapping *m = &prefs->map[i];
@@ -939,6 +950,9 @@ static LONG ResetFontsOnStack(APTR arg)
         if (f->ftsize)
             FT_Done_Size((FT_Size)f->ftsize);
         f->ftsize = NULL;
+        if (f->fbsize)
+            FT_Done_Size((FT_Size)f->fbsize);
+        f->fbsize = NULL;
         f->failed = FALSE;
     }
     aa_FontGen++;
@@ -950,9 +964,12 @@ void aa_GlyphsReconfigure(const struct AAPrefs *prefs)
     UBYTE lut[256];
     UWORD *page = AllocVec(256 * sizeof(UWORD), MEMF_ANY);
     BOOL havepage = page && ReadEnvCodePage(page);
+    struct AAFace *fallback = NULL;
     LONG i;
 
     MakeGammaLUT(prefs->gamma100, lut);
+    if (prefs->fallback[0] && aa_FTLib)
+        fallback = GetFace(prefs->fallback, 0, NULL, FALSE);
 
     ObtainSemaphore(&aa_GlyphSem);
     CopyMem(lut, aa_GammaLUT, sizeof(lut));
@@ -979,8 +996,10 @@ void aa_GlyphsReconfigure(const struct AAPrefs *prefs)
     {
         RunOnRenderStack(SetHintingOnStack, NULL);
         FlushCache();
+        /* frees the sizes on the old fallback face before it changes */
         RunOnRenderStack(ResetFontsOnStack, NULL);
     }
+    aa_Fallback = fallback;
     ReleaseSemaphore(&aa_GlyphSem);
     if (page)
         FreeVec(page);
@@ -1773,6 +1792,9 @@ static void RetireFonts(const char *name, UWORD ysize, BOOL mappedonly)
             if (f->ftsize && f->face->face)
                 RunOnRenderStack(DoneSizeOnStack, f->ftsize);
             f->ftsize = NULL;
+            if (f->fbsize && aa_Fallback && aa_Fallback->face)
+                RunOnRenderStack(DoneSizeOnStack, f->fbsize);
+            f->fbsize = NULL;
         }
     }
 }
@@ -1876,6 +1898,86 @@ struct PrepareReq
     struct AAFont   *font;
     struct TextFont *tf;
 };
+
+/* Height of character ch above the baseline in 1/4096 em, 0 if missing. */
+static LONG EmHeight(FT_Face f, ULONG ch)
+{
+    FT_UInt gi = FT_Get_Char_Index(f, ch);
+
+    if (!gi || !f->units_per_EM ||
+        FT_Load_Glyph(f, gi, FT_LOAD_NO_SCALE | FT_LOAD_NO_HINTING))
+        return 0;
+    return f->glyph->metrics.horiBearingY * 4096 / f->units_per_EM;
+}
+
+/*
+ * Pixel size for the fallback face so its letters match the font's at
+ * px: the same x-height and capital height (on average), within half to
+ * twice px. A script font's small x-height would otherwise make the
+ * fallback letters stand out.
+ */
+static LONG FallbackPx(FT_Face face, FT_Face fb, LONG px)
+{
+    LONG sum = 0, n = 0, i, fbpx;
+    static const UBYTE probe[2] = { 'x', 'H' };
+
+    for (i = 0; i < 2; i++)
+    {
+        LONG hf = EmHeight(face, probe[i]), hb = EmHeight(fb, probe[i]);
+
+        if (hf > 0 && hb > 0)
+        {
+            sum += px * hf * 16 / hb;       /* px in 1/16 */
+            n++;
+        }
+    }
+    if (!n)
+        return px;
+    fbpx = (sum / n + 8) / 16;
+    if (fbpx < (px + 1) / 2)
+        fbpx = (px + 1) / 2;
+    if (fbpx > px * 2)
+        fbpx = px * 2;
+    return fbpx > 0 ? fbpx : px;
+}
+
+/*
+ * Unicode character u is not in font's face: the fallback face with the
+ * font's size active, and u's glyph index there (*gi). NULL when there
+ * is no fallback, the font is the fallback itself or the fallback lacks
+ * u too. Creates font->fbsize on first use, at FallbackPx(). On the render
+ * stack, glyph lock held.
+ */
+static FT_Face FallbackFace(struct AAFont *font, ULONG u, FT_UInt *gi)
+{
+    FT_Face fb;
+
+    if (!aa_Fallback || aa_Fallback == font->face || !aa_Fallback->face ||
+        !font->pxused)
+        return NULL;
+    fb = aa_Fallback->face;
+    *gi = FT_Get_Char_Index(fb, u);
+    if (!*gi)
+        return NULL;
+    if (!font->fbsize)
+    {
+        FT_Size size;
+
+        if (FT_New_Size(fb, &size))
+            return NULL;
+        FT_Activate_Size(size);
+        if (FT_Set_Pixel_Sizes(fb, 0, FallbackPx(font->face->face, fb,
+                                                 font->pxused)))
+        {
+            FT_Done_Size(size);
+            return NULL;
+        }
+        font->fbsize = size;
+    }
+    else
+        FT_Activate_Size((FT_Size)font->fbsize);
+    return fb;
+}
 
 /* Width of a character cell in the bitmap font, as Text() advances. */
 static LONG CellWidth(struct TextFont *tf, UBYTE c)
@@ -2562,6 +2664,48 @@ static LONG FitAccents(struct AAFont *font, FT_Face face, LONG room, LONG px)
     return fit;
 }
 
+/*
+ * font->fbok: which of the characters the face lacks come from the
+ * fallback. Safe metrics: only where the fallback glyph's advance fits
+ * the bitmap font's cell (half as wide again, plus a pixel), else it
+ * would overlap its neighbours. On the render stack, glyph lock held,
+ * font's size set up.
+ */
+static void FallbackChars(struct AAFont *font, struct TextFont *tf)
+{
+    FT_Face face = font->face->face;
+    BOOL real = aa_UseReal(font, tf);
+    LONG c;
+
+    memset(font->fbok, 0, sizeof(font->fbok));
+    for (c = '!'; c < 256; c++)
+    {
+        ULONG u = ToUnicode(font->face, c);
+        FT_UInt fgi;
+        FT_Face fb;
+
+        if (FT_Get_Char_Index(face, u) || !(fb = FallbackFace(font, u, &fgi)))
+            continue;
+        if (!real)
+        {
+            LONG idx = (c < tf->tf_LoChar || c > tf->tf_HiChar) ?
+                       tf->tf_HiChar - tf->tf_LoChar + 1 : c - tf->tf_LoChar;
+            LONG cell = tf->tf_CharSpace ?
+                        ((WORD *)tf->tf_CharSpace)[idx] +
+                        (tf->tf_CharKern ? ((WORD *)tf->tf_CharKern)[idx] : 0)
+                        : tf->tf_XSize;
+            LONG adv;
+
+            if (FT_Load_Glyph(fb, fgi, aa_LoadFlags))
+                continue;
+            adv = (fb->glyph->advance.x + 32) >> 6;
+            if (adv > cell + cell / 2 + 1)
+                continue;
+        }
+        font->fbok[c >> 3] |= 1 << (c & 7);
+    }
+}
+
 static LONG PrepareOnStack(APTR arg)
 {
     struct PrepareReq *r = arg;
@@ -2571,6 +2715,12 @@ static LONG PrepareOnStack(APTR arg)
     LONG px;
 
     LONG capheight, measured = MeasureBaseline(r->tf, &capheight);
+
+    /* made again at the size chosen now (always the current fallback's:
+       a new fallback resets every font first) */
+    if (font->fbsize)
+        FT_Done_Size((FT_Size)font->fbsize);
+    font->fbsize = NULL;
 
     if (FT_New_Size(face, &size))
         return FALSE;
@@ -2632,25 +2782,39 @@ static LONG PrepareOnStack(APTR arg)
         font->sub = s;
         for (c = 0; c < 256; c++)
         {
-            FT_UInt gi = FT_Get_Char_Index(face, ToUnicode(font->face, c));
-            FT_Glyph_Metrics *gm = &face->glyph->metrics;
+            ULONG u = ToUnicode(font->face, c);
+            FT_UInt gi = FT_Get_Char_Index(face, u);
+            FT_Face lf = face;      /* the face the character comes from */
+            FT_Glyph_Metrics *gm;
 
-            gidx[c] = gi;
-            if (FT_Load_Glyph(face, gi, aa_LoadFlags))
+            gidx[c] = gi;           /* kerning: never with fallback ones */
+            if (!gi && c > ' ')
+            {
+                FT_UInt fgi;
+                FT_Face fb = FallbackFace(font, u, &fgi);
+
+                if (fb)
+                {
+                    lf = fb;
+                    gi = fgi;
+                }
+            }
+            gm = &lf->glyph->metrics;
+            if (FT_Load_Glyph(lf, gi, aa_LoadFlags))
             {
                 font->adv[c] = font->inkl[c] = font->inkr[c] = 0;
                 continue;
             }
             if (s == 1)
             {
-                font->adv[c] = (face->glyph->advance.x + 32) >> 6;
+                font->adv[c] = (lf->glyph->advance.x + 32) >> 6;
                 font->inkl[c] = gm->horiBearingX >> 6;
                 font->inkr[c] = (gm->horiBearingX + gm->width + 63) >> 6;
             }
             else
             {
                 /* linearHoriAdvance: 16.16 pixels */
-                font->adv[c] = (face->glyph->linearHoriAdvance * s +
+                font->adv[c] = (lf->glyph->linearHoriAdvance * s +
                                 0x8000) >> 16;
                 font->inkl[c] = (gm->horiBearingX * s) >> 6;
                 font->inkr[c] = ((gm->horiBearingX + gm->width) * s + 63)
@@ -2718,6 +2882,8 @@ static LONG PrepareOnStack(APTR arg)
        (LONG)(size->metrics.ascender >> 6),
        (LONG)(size->metrics.descender >> 6),
        (ULONG)(aa_UseReal(font, r->tf) ? " real metrics" : "")));
+
+    FallbackChars(font, r->tf);
     return TRUE;
 }
 
@@ -2758,21 +2924,35 @@ static LONG RenderOnStack(APTR arg)
 {
     struct GlyphReq *r = arg;
     FT_Face face = r->font->face->face;
-    FT_GlyphSlot slot = face->glyph;
+    FT_GlyphSlot slot;
     FT_Bitmap *bm;
     struct AAGlyph *g;
     FT_UInt gi;
-    ULONG allocsize;
+    ULONG allocsize, u;
     LONG x, y, w, rows;
     BOOL lcd;
 
     FT_Activate_Size((FT_Size)r->font->ftsize);
 
-    gi = FT_Get_Char_Index(face, ToUnicode(r->font->face, r->code));
+    u = ToUnicode(r->font->face, r->code);
+    gi = FT_Get_Char_Index(face, u);
+    if (!gi && (r->font->fbok[r->code >> 3] & (1 << (r->code & 7))))
+    {
+        /* not in the font: from the fallback font, else the box */
+        FT_UInt fgi;
+        FT_Face fb = FallbackFace(r->font, u, &fgi);
+
+        if (fb)
+        {
+            face = fb;
+            gi = fgi;
+        }
 #ifdef DEBUG
-    if (!gi && r->code > ' ')
-        stat_missing++;
+        else
+            stat_missing++;
 #endif
+    }
+    slot = face->glyph;
     /* one colour: the autohinter's strong hinting (no font bytecode, which
        may fail on the render stack); if that fails, the normal load */
     if ((aa_AntiAlias || FT_Load_Glyph(face, gi, aa_MonoFlags)) &&

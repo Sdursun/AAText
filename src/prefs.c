@@ -310,6 +310,16 @@ static void ParseLine(struct AAPrefs *prefs, char *line, LONG lineno)
             PrefsError(lineno, "offscreen must be on or off");
         return;
     }
+    if (StrIEq(tok[0], "fallback"))
+    {
+        if (n != 2)
+            PrefsError(lineno, "fallback needs one font file (or \"off\")");
+        else if (StrIEq(tok[1], "off"))
+            prefs->fallback[0] = 0;
+        else
+            StrCopy(prefs->fallback, tok[1], AA_PATH_LEN);
+        return;
+    }
     if (StrIEq(tok[0], "blacklist"))
     {
         int i;
@@ -410,6 +420,7 @@ void aa_DefaultPrefs(struct AAPrefs *prefs)
     prefs->cachekb = AA_DEFAULT_CACHE_KB;
     prefs->fontmemkb = AA_DEFAULT_FONTMEM_KB;
     prefs->numblack = 0;
+    prefs->fallback[0] = 0;
 }
 
 BOOL aa_ReadPrefs(struct AAPrefs *prefs, const char *path, BOOL report)

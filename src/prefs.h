@@ -84,6 +84,8 @@ struct AAPrefs
     ULONG fontmemkb;                /* loaded font files in KB, 0: any */
     char  blacklist[AA_MAX_BLACKLIST][AA_NAME_LEN];
     UWORD numblack;
+    /* TrueType file for characters a font does not have; "" = none */
+    char  fallback[AA_PATH_LEN];
 };
 
 /*

@@ -104,6 +104,7 @@ enum
     GID_MANAGER,
     GID_MAPLIST, GID_MAPADD, GID_MAPCHANGE, GID_MAPREMOVE, GID_MAPPX,
     GID_MAPPREVIEW, GID_REALSTYLES, GID_DIRECTREAD,
+    GID_FALLBACK, GID_FBPICK, GID_FBNONE,
     GID_COUNT
 };
 
@@ -199,7 +200,7 @@ static LONG PageOf(LONG gid)
     if ((gid >= GID_BLACKLIST && gid <= GID_RUNNING) || gid == GID_PICKFILE)
         return 1;
     if ((gid >= GID_AUTO && gid <= GID_CHARSET) || gid == GID_MANAGER ||
-        gid == GID_DIRECTREAD)
+        gid == GID_DIRECTREAD || (gid >= GID_FALLBACK && gid <= GID_FBNONE))
         return 2;
     if (gid >= GID_MAPLIST && gid <= GID_MAPPREVIEW)
         return 3;
@@ -516,6 +517,50 @@ static void AddProgram(const char *name)
  * process name (Workbench start) or the command name (Shell) without
  * a path, so the program need not be running now.
  */
+/* the fallback font's file, or "(none)" */
+static char fallbacktext[AA_PATH_LEN];
+
+static void ShowFallback(void)
+{
+    snprintf(fallbacktext, sizeof(fallbacktext), "%s", pc.cur.fallback[0] ?
+             pc.cur.fallback : GetString(MSG_FALLBACK_NONE));
+    SetGad(GID_FALLBACK, GA_Text, (ULONG)fallbacktext);
+    SetGad(GID_FBNONE, GA_Disabled, !pc.cur.fallback[0]);
+}
+
+static void LiveApply(void);
+
+static void PickFallback(void)
+{
+    struct FileRequester *fr;
+    char path[AA_PATH_LEN];
+
+    fr = AllocAslRequestTags(ASL_FileRequest,
+                             ASLFR_Window, (ULONG)win,
+                             ASLFR_TitleText,
+                                 (ULONG)GetString(MSG_FALLBACK_TITLE),
+                             ASLFR_InitialDrawer, (ULONG)"FONTS:_ttf",
+                             ASLFR_InitialPattern,
+                                 (ULONG)"#?.(ttf|otf|ttc|otc)",
+                             ASLFR_DoPatterns, TRUE,
+                             ASLFR_RejectIcons, TRUE,
+                             ASLFR_SleepWindow, TRUE,
+                             TAG_DONE);
+    if (!fr)
+        return;
+    if (AslRequest(fr, NULL) && fr->fr_File && fr->fr_File[0])
+    {
+        snprintf(path, sizeof(path), "%s", (const char *)fr->fr_Drawer);
+        if (AddPart((STRPTR)path, fr->fr_File, sizeof(path)))
+        {
+            snprintf(pc.cur.fallback, sizeof(pc.cur.fallback), "%s", path);
+            ShowFallback();
+            LiveApply();
+        }
+    }
+    FreeAslRequest(fr);
+}
+
 static void PickProgram(void)
 {
     struct FileRequester *fr;
@@ -1159,6 +1204,33 @@ static Object *AdvancedPage(void)
         End,
         CHILD_WeightedHeight, 0,
 
+        LAYOUT_AddChild, HLayoutObject,
+            LAYOUT_AddChild, gads[GID_FALLBACK] = (struct Gadget *)ButtonObject,
+                GA_ID, GID_FALLBACK,
+                GA_ReadOnly, TRUE,
+                GA_Underscore, 0,       /* paths: FONTS:_ttf/... */
+                GA_Text, (ULONG)fallbacktext,
+                BUTTON_Justification, BCJ_LEFT,
+            End,
+            LAYOUT_AddChild, gads[GID_FBPICK] = (struct Gadget *)ButtonObject,
+                GA_ID, GID_FBPICK, GA_RelVerify, TRUE,
+                GA_Text, (ULONG)GetString(MSG_FALLBACK_PICK),
+            End,
+            CHILD_WeightedWidth, 0,
+            LAYOUT_AddChild, gads[GID_FBNONE] = (struct Gadget *)ButtonObject,
+                GA_ID, GID_FBNONE, GA_RelVerify, TRUE,
+                GA_Text, (ULONG)GetString(MSG_FALLBACK_OFF),
+                GA_Disabled, !pc.cur.fallback[0],
+            End,
+            CHILD_WeightedWidth, 0,
+        End,
+        CHILD_WeightedHeight, 0,
+        Label(GetString(MSG_FALLBACK)),
+        LAYOUT_AddImage, LabelObject,
+            LABEL_Text, (ULONG)GetString(MSG_FALLBACK_NOTE),
+        End,
+        CHILD_WeightedHeight, 0,
+
         LAYOUT_AddChild, SpaceObject, End,     /* takes the spare height */
 
         LAYOUT_AddChild, HLayoutObject,
@@ -1380,6 +1452,7 @@ static BOOL OpenWin(struct Screen *scr)
     LONG i;
 
     LocalizeMenu();
+    ShowFallback();             /* no window yet: only fills the text */
     AddTab(&tablist, MSG_TAB_APPEARANCE, 0);
     AddTab(&tablist, MSG_TAB_PROGRAMS, 1);
     AddTab(&tablist, MSG_TAB_ADVANCED, 2);
@@ -1568,6 +1641,16 @@ static BOOL Action(ULONG id)
             PickProgram();
             break;
 
+        case GID_FBPICK:
+            PickFallback();
+            break;
+
+        case GID_FBNONE:
+            pc.cur.fallback[0] = 0;
+            ShowFallback();
+            LiveApply();
+            break;
+
         case GID_REMOVE:
             RemoveProgram();
             break;
@@ -1629,6 +1712,7 @@ static void ShowPrefs(void)
     SetGad(GID_CACHE, INTEGER_Number, pc.cur.cachekb);
     SetGad(GID_FONTMEM, INTEGER_Number, pc.cur.fontmemkb);
     SetGad(GID_CHARSET, CHOOSER_Selected, pc.cur.charset);
+    ShowFallback();
     ShowBlacklist();
     ShowMappings(-1);
     LiveApply();

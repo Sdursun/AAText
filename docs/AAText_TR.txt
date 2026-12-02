@@ -193,7 +193,8 @@ satırında görürsünüz.
   Gelişmiş    otomatik font algılama, ekran dışı bitmap'ler, paletli
               (AGA) ekranlarda yumuşatma, önbellek boyutu ve font
               dosyaları için bellek (ikisi de o anki kullanımıyla) ve
-              karakter seti (İpuçları bölümüne bakın)
+              karakter seti (İpuçları bölümüne bakın), yedek font:
+              bir fontta olmayan karakterler için TrueType dosyası
               "Fontlar (AATextManager)..." SYS:System/
               AATextManager'ı başlatır: font kurma, onarma ve
               tanılama (Tanılama sekmesi 0.23'e kadar buradaydı)
@@ -442,6 +443,14 @@ başlayan satırlar açıklamadır. AAText.prefs.example her ayarı anlatır.
                              "piksel gibi"; alt piksel açıkken normal
                              ile aynı (kenarları renklendirirdi)
 
+  fallback Dosya    Bir fontta olmayan karakterler için TrueType
+                    dosyası, ör. "fallback FONTS:_ttf/DejaVuSans.ttf";
+                    "fallback off" ya da satır yoksa: yok (fontun kendi
+                    "eksik" kutusu). Karakterler fonta uygun bir
+                    boyutta çizilir. Bitmap fontun genişlikleriyle
+                    ("real" yoksa) sadece hücresine sığan karakterler
+                    ondan alınır, diğerleri kutu olarak kalır.
+
   blacklist Ad      AAText'in dokunmayacağı programlar, ör.
                     "blacklist FinalWriter TypeSmith". Workbench'te
                     görünen program adını ya da Shell komut adını
@@ -625,6 +634,9 @@ Geçmiş
 ------
 
 0.56  (henüz yayınlanmadı)
+      Yedek font ("fallback" ayarı, AATextPrefs: Gelişmiş): bir fontta
+      olmayan karakterler, ör. süslü bir fontta Türkçe harfler, kutu
+      yerine bu TrueType dosyasından uygun boyutta çizilir.
       STATUS kalıcı yama ara kodunu gösterir: adresini ve dört
       vektörden kaçının hâlâ onu gösterdiğini (dörtten azsa AAText'ten
       sonra başka bir program yamalamıştır). QUIT'ten sonra ara kodun

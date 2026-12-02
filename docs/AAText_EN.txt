@@ -183,7 +183,8 @@ while you try it out.
   Advanced    automatic font detection, off-screen bitmaps,
               antialiasing on palette (AGA) screens, cache size and
               memory for font files (each with the current use) and
-              character set (see Tips)
+              character set (see Tips), fallback font: a TrueType
+              file for the characters a font does not have
               "Fonts (AATextManager)..." starts SYS:System/
               AATextManager: installing, repairing and checking
               fonts (its Diagnostics tab was here until 0.23)
@@ -429,6 +430,14 @@ It is a plain text file with one setting per line; lines starting with
                              "pixel-like"; with subpixel on the same
                              as normal (it would colour the edges)
 
+  fallback File     A TrueType file for the characters a font does not
+                    have, e.g. "fallback FONTS:_ttf/DejaVuSans.ttf";
+                    "fallback off" or no line: none (the font's own
+                    "missing" box). The characters are drawn at a size
+                    matching the font. With the bitmap font's widths
+                    (no "real") only characters that fit their cell
+                    come from it, the others keep the box.
+
   blacklist Name    Programs AAText must not touch, e.g.
                     "blacklist FinalWriter TypeSmith". Use the program
                     name as shown by the Workbench or the Shell command
@@ -605,6 +614,10 @@ History
 -------
 
 0.56  (not released yet)
+      Fallback font ("fallback" setting, AATextPrefs: Advanced): the
+      characters a font does not have, e.g. Turkish letters in a
+      decorative font, are drawn from this TrueType file at a matching
+      size instead of a box.
       STATUS shows the permanent patch stub: its address, and how many
       of the four vectors still point at it (fewer than four means
       another program patched after AAText). After QUIT it tells that

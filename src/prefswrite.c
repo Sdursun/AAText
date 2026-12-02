@@ -19,7 +19,7 @@
 static const char *const managed[] =
 {
     "gamma", "hinting", "real", "kerning", "realstyles", "cache", "fontmem", "offscreen", "aga", "antialias", "subpixel", "lcdfilter", "directread", "auto",
-    "charset", "blacklist", NULL
+    "charset", "blacklist", "fallback", NULL
 };
 
 static int ToLower(int c)
@@ -206,6 +206,15 @@ BOOL aa_WritePrefs(const struct AAPrefs *prefs, const char *path,
     sprintf(line, "charset %s\n", aa_CharsetNames[prefs->charset <
             aa_NumCharsets ? prefs->charset : AA_CHARSET_LATIN1]);
     ok &= Put(out, line);
+
+    if (prefs->fallback[0])
+    {
+        BOOL q = strchr(prefs->fallback, ' ') != NULL;
+
+        sprintf(line, "fallback %s%s%s\n", q ? "\"" : "", prefs->fallback,
+                q ? "\"" : "");
+        ok &= Put(out, line);
+    }
 
     if (prefs->numblack)
     {

@@ -51,6 +51,20 @@ struct AAFont
     UWORD  pxused;              /* pixel size chosen by aa_PrepareFont() */
     struct AAFace *face;
     APTR   ftsize;              /* FT_Size, created on first use */
+    /*
+     * FT_Size of the fallback face at pxused, for characters the face
+     * does not have; created on first use, freed when the fonts are
+     * reset (aa_GlyphsReconfigure()) or the entry is retired.
+     */
+    APTR   fbsize;
+    /*
+     * Characters (bit c) the face lacks that are drawn from the fallback
+     * face. Real metrics: all the fallback has. Safe metrics: only those
+     * whose fallback glyph fits the bitmap font's cell, the others keep
+     * the face's "missing" box, so no text runs into its neighbours.
+     * Set by aa_PrepareFont().
+     */
+    UBYTE  fbok[32];
     BOOL   prepared;
     BOOL   failed;
     BOOL   real;                /* real TrueType metrics */

@@ -65,7 +65,7 @@ enum
     GID_PICKFILE, GID_AUTO, GID_OFFSCREEN, GID_AGA, GID_CACHE, GID_FONTMEM,
     GID_CHARSET, GID_MANAGER, GID_MAPLIST, GID_MAPADD, GID_MAPCHANGE,
     GID_MAPREMOVE, GID_MAPPX, GID_SAVE, GID_USE, GID_CANCEL,
-    GID_REALSTYLES, GID_DIRECTREAD,
+    GID_REALSTYLES, GID_DIRECTREAD, GID_FBPICK, GID_FBNONE,
     GID_COUNT
 };
 
@@ -556,6 +556,49 @@ static void AddProgram(const char *name)
  * process name (Workbench start) or the command name (Shell) without
  * a path, so the program need not be running now.
  */
+/* the fallback font: its file, or "(none)" */
+static Object *fallbacktxt;
+
+static void ShowFallback(void)
+{
+    if (fallbacktxt)
+        set(fallbacktxt, MUIA_Text_Contents, (ULONG)(pc.cur.fallback[0] ?
+            pc.cur.fallback : GetString(MSG_FALLBACK_NONE)));
+    if (obj[GID_FBNONE])
+        set(obj[GID_FBNONE], MUIA_Disabled, !pc.cur.fallback[0]);
+}
+
+static void PickFallback(void)
+{
+    struct FileRequester *fr;
+    char path[AA_PATH_LEN];
+
+    set(app, MUIA_Application_Sleep, TRUE);
+    fr = AllocAslRequestTags(ASL_FileRequest,
+                             ASLFR_Window, (ULONG)IWin(),
+                             ASLFR_TitleText,
+                                 (ULONG)GetString(MSG_FALLBACK_TITLE),
+                             ASLFR_InitialDrawer, (ULONG)"FONTS:_ttf",
+                             ASLFR_InitialPattern,
+                                 (ULONG)"#?.(ttf|otf|ttc|otc)",
+                             ASLFR_DoPatterns, TRUE,
+                             ASLFR_RejectIcons, TRUE,
+                             TAG_DONE);
+    if (fr && AslRequest(fr, NULL) && fr->fr_File && fr->fr_File[0])
+    {
+        snprintf(path, sizeof(path), "%s", (const char *)fr->fr_Drawer);
+        if (AddPart((STRPTR)path, fr->fr_File, sizeof(path)))
+        {
+            snprintf(pc.cur.fallback, sizeof(pc.cur.fallback), "%s", path);
+            ShowFallback();
+            LiveApply();
+        }
+    }
+    if (fr)
+        FreeAslRequest(fr);
+    set(app, MUIA_Application_Sleep, FALSE);
+}
+
 static void PickProgram(void)
 {
     struct FileRequester *fr;
@@ -1089,6 +1132,20 @@ static Object *AdvancedPage(void)
             Child, HSpace(0),
         End,
         Child, InfoText(GetString(MSG_CHARSET_NOTE)),
+        Child, HGroup,
+            Child, MkLabel(MSG_FALLBACK, MUIO_Label_DoubleFrame),
+            Child, fallbacktxt = TextObject,
+                TextFrame,
+                MUIA_HorizWeight, 1000,     /* the buttons: what they need */
+                MUIA_Background, MUII_TextBack,
+                MUIA_Text_PreParse, (ULONG)"",
+                MUIA_Text_Contents, (ULONG)(pc.cur.fallback[0] ?
+                    pc.cur.fallback : GetString(MSG_FALLBACK_NONE)),
+            End,
+            Child, MkButton(MSG_FALLBACK_PICK, GID_FBPICK),
+            Child, MkButton(MSG_FALLBACK_OFF, GID_FBNONE),
+        End,
+        Child, InfoText(GetString(MSG_FALLBACK_NOTE)),
         Child, VSpace(0),
         Child, HGroup,
             Child, InfoText(GetString(MSG_MANAGER_NOTE)),
@@ -1275,6 +1332,9 @@ static BOOL OpenWin(const char *pubname)
     for (i = GID_ADD; i <= GID_PICKFILE; i++)
         Notify(obj[i], MUIA_Pressed, FALSE, i);
     Notify(obj[GID_MANAGER], MUIA_Pressed, FALSE, GID_MANAGER);
+    Notify(obj[GID_FBPICK], MUIA_Pressed, FALSE, GID_FBPICK);
+    Notify(obj[GID_FBNONE], MUIA_Pressed, FALSE, GID_FBNONE);
+    set(obj[GID_FBNONE], MUIA_Disabled, !pc.cur.fallback[0]);
     for (i = GID_MAPADD; i <= GID_MAPREMOVE; i++)
         Notify(obj[i], MUIA_Pressed, FALSE, i);
     for (i = GID_SAVE; i <= GID_CANCEL; i++)
@@ -1363,6 +1423,14 @@ static BOOL Action(ULONG id)
         case GID_PICKFILE:
             PickProgram();
             break;
+        case GID_FBPICK:
+            PickFallback();
+            break;
+        case GID_FBNONE:
+            pc.cur.fallback[0] = 0;
+            ShowFallback();
+            LiveApply();
+            break;
         case GID_MANAGER:
             StartManager();
             break;
@@ -1414,6 +1482,7 @@ static void ShowPrefs(void)
     nnset(obj[GID_CACHE], MUIA_String_Integer, pc.cur.cachekb);
     nnset(obj[GID_FONTMEM], MUIA_String_Integer, pc.cur.fontmemkb);
     nnset(obj[GID_CHARSET], MUIA_Cycle_Active, pc.cur.charset);
+    ShowFallback();
     ShowBlacklist();
     ShowMappings(-1);
     LiveApply();

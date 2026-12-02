@@ -51,6 +51,11 @@
 # and loaded again when they are used again.
 #fontmem 8192
 
+# TrueType file for the characters a font does not have (e.g. Turkish
+# letters in a decorative font), drawn at a matching size instead of a
+# box. Default: none.
+#fallback FONTS:_ttf/DejaVuSans.ttf
+
 # Programs AAText must not touch (Workbench program name or Shell command
 # name, case does not matter). Several lines are allowed.
 #blacklist FinalWriter TypeSmith
