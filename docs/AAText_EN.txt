@@ -530,7 +530,9 @@ font whose .otag file is missing, with a TrueType file:
 Name (without .font; quotes if it contains spaces), size, "->", the
 TrueType file, then optionally the pixel size and "real". Without a
 pixel size AAText picks the size whose widths best match the bitmap
-font. "charset" selects the character set for explicit mappings and for
+font. AAText draws only inside the bitmap font's cell (its height), as
+Text() does; with a pixel size much larger than that, the tops of tall
+letters and accents (Ğ, İ) are cut off. "charset" selects the character set for explicit mappings and for
 detected fonts whose .otag file has no code page (see Tips): latin1
 (ISO-8859-1, default), latin2, latin3, latin4, latin5 (ISO-8859-9,
 Turkish), latin9 (ISO-8859-15), latin10 (ISO-8859-16), cp1250
@@ -601,17 +603,21 @@ their speed.
 
 On a slow CPU, AATextPrefs' "Edit > For Slow CPUs (68020/030)" helps.
 Measured with tests/textbench (Calibri 14, 22, 30 and DejaVu Sans 15,
-24, one line each, added up; WinUAE with JIT):
+24, one line each, added up):
 
                           first drawing    each later drawing
+  68020 at 14 MHz with 68882 (WinUAE without JIT):
+  subpixel, real widths       3.2-3.3 s         348-366 ms
+  For Slow CPUs               2.3 s             277-281 ms
+  WinUAE with JIT (68060):
   subpixel, real widths       8.9 ms            0.41 ms
   For Slow CPUs               6.1-7.0 ms        0.29-0.30 ms
 
-Text drawn again (from the glyph cache) is about 27% faster, text drawn
-for the first time 20-30%. Nearly all of it comes from subpixel off
-(three times the pixels to render and mix); real metrics and kerning
-off change little. Not measured on a real 68020/030: the shares
-should be similar there, the times much longer.
+On the 68020, text drawn for the first time is about 30% faster and
+text drawn again (from the glyph cache) 20-23%; one line of Calibri 14
+takes 44.5 ms instead of 58 ms. Nearly all of it comes from subpixel
+off (three times the pixels to render and mix); real metrics and
+kerning off change little.
 
 
 Translating
@@ -641,7 +647,8 @@ History
 0.56  (02.12.2026)
       AATextPrefs: "Edit > For Slow CPUs (68020/030)" sets the faster
       settings (subpixel off, no real metrics and kerning, light
-      hinting, 512 KB cache); about 27% faster drawing, see "Speed".
+      hinting, 512 KB cache); on a 14 MHz 68020 text is drawn 20-30%
+      faster, see "Speed".
       tests/textbench also times the first call (glyphs rendered).
       AATextManager checks the font format: web fonts (WOFF, WOFF2)
       and fonts with bitmap sizes only are not installed, each with its

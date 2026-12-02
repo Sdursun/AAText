@@ -549,7 +549,9 @@ Elle eşleme (AATextPrefs: Font eşlemeleri) bir bitmap fontu ya da
 Ad (.font olmadan; boşluk içeriyorsa tırnak içinde), boyut, "->",
 TrueType dosyası, ardından isteğe bağlı olarak piksel boyutu ve "real".
 Piksel boyutu verilmezse AAText, genişlikleri bitmap fonta en iyi uyan
-boyutu seçer. "charset", elle eşlemeler ve .otag dosyasında kod sayfası
+boyutu seçer. AAText, Text() gibi sadece bitmap fontun hücresine
+(yüksekliğine) çizer; bundan çok büyük bir piksel boyutunda uzun
+harflerin ve işaretlerin (Ğ, İ) üstü kesilir. "charset", elle eşlemeler ve .otag dosyasında kod sayfası
 olmayan otomatik bulunan fontlar için karakter setini seçer (İpuçları
 bölümüne bakın): latin1 (ISO-8859-1, varsayılan), latin2, latin3,
 latin4, latin5 (ISO-8859-9, Türkçe), latin9 (ISO-8859-15), latin10
@@ -620,17 +622,21 @@ fark küçüktür ya da hiç hissedilmez. topaz gibi bitmap fontları AAText
 
 Yavaş işlemcide AATextPrefs'teki "Düzen > Yavaş işlemci için
 (68020/030)" yardımcı olur. tests/textbench ile ölçüldü (Calibri 14,
-22, 30 ve DejaVu Sans 15, 24, birer satır, toplam; JIT'li WinUAE):
+22, 30 ve DejaVu Sans 15, 24, birer satır, toplam):
 
                             ilk çizim       sonraki her çizim
+  14 MHz 68020 + 68882 (JIT'siz WinUAE):
+  alt piksel, gerçek ölçü     3,2-3,3 sn        348-366 ms
+  Yavaş işlemci için          2,3 sn            277-281 ms
+  JIT'li WinUAE (68060):
   alt piksel, gerçek ölçü     8,9 ms            0,41 ms
   Yavaş işlemci için          6,1-7,0 ms        0,29-0,30 ms
 
-Yeniden çizilen yazı (harf önbelleğinden) yaklaşık %27, ilk kez çizilen
-yazı %20-30 daha hızlıdır. Kazancın neredeyse tamamı alt pikselin
+68020'de ilk kez çizilen yazı yaklaşık %30, yeniden çizilen yazı (harf
+önbelleğinden) %20-23 daha hızlıdır; bir satır Calibri 14, 58 ms
+yerine 44,5 ms sürer. Kazancın neredeyse tamamı alt pikselin
 kapanmasından gelir (üç kat piksel hesaplanıp karıştırılır); gerçek
-ölçü ve kerning'i kapatmak az fark eder. Gerçek bir 68020/030'da
-ölçülmedi: oranlar benzer, süreler çok daha uzun olmalı.
+ölçü ve kerning'i kapatmak az fark eder.
 
 
 Kendi dilinize çeviri
@@ -662,8 +668,8 @@ Geçmiş
 0.56  (02.12.2026)
       AATextPrefs: "Düzen > Yavaş işlemci için (68020/030)" daha hızlı
       ayarları seçer (alt piksel kapalı, gerçek ölçü ve kerning yok,
-      hafif hinting, 512 KB önbellek); çizim yaklaşık %27 hızlanır,
-      "Hız" bölümüne bakın. tests/textbench ilk çağrıyı da (harflerin
+      hafif hinting, 512 KB önbellek); 14 MHz 68020'de yazı %20-30
+      daha hızlı çizilir, "Hız" bölümüne bakın. tests/textbench ilk çağrıyı da (harflerin
       hesaplanması) ölçer.
       AATextManager font biçimini denetler: web fontları (WOFF, WOFF2)
       ve sadece bitmap boyutları olan fontlar kurulmaz, her biri kendi

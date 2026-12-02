@@ -74,8 +74,9 @@ Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
   they show as boxes (in the window and from the Shell).
 - **AATextPrefs: "Edit > For Slow CPUs (68020/030)".** Subpixel off, the
   bitmap fonts' widths, no kerning, light hinting, 512 KB glyph cache.
-  Measured on WinUAE: drawing about 27% faster, almost all of it from
-  subpixel off. Not measured on a real 68020/030.
+  Measured on a 14 MHz 68020 (WinUAE without JIT): text drawn 20-30%
+  faster (one line of Calibri 14: 44.5 ms instead of 58 ms), almost all
+  of it from subpixel off.
 - `AAText STATUS` shows the permanent patch stub: its address and how
   many of the four vectors still point at it.
 
@@ -384,9 +385,9 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
   kutu olarak mı görüneceğini söyler (pencerede ve Shell'den).
 - **AATextPrefs: "Düzen > Yavaş işlemci için (68020/030)".** Alt piksel
   kapalı, bitmap fontun genişlikleri, kerning yok, hafif hinting, 512 KB
-  harf önbelleği. WinUAE'de ölçüldü: çizim yaklaşık %27 hızlanır,
-  neredeyse tamamı alt pikselin kapanmasından. Gerçek bir 68020/030'da
-  ölçülmedi.
+  harf önbelleği. 14 MHz 68020'de (JIT'siz WinUAE) ölçüldü: yazı
+  %20-30 daha hızlı çizilir (bir satır Calibri 14: 58 yerine 44,5 ms),
+  neredeyse tamamı alt pikselin kapanmasından.
 - `AAText STATUS` kalıcı yama ara kodunu gösterir: adresini ve dört
   vektörden kaçının hâlâ onu gösterdiğini.
 
