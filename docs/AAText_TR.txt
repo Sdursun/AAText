@@ -623,7 +623,7 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
-0.55  (henüz yayınlanmadı)
+0.55  (02.12.2026)
       Kapatma artık yazı çizen programlarla yarışmıyor:
       graphics.library fonksiyonları her açılışta bir kez, küçük ve
       kalıcı bir ara kod üzerinden yamalanır (yaklaşık 400 bayt, genel

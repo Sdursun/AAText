@@ -60,6 +60,22 @@ and MUI programs — everything that draws text through `graphics.library`.
 
 Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
 
+## Changes in 0.55
+
+- **Quitting no longer races with programs that are drawing text.**
+  The four graphics.library functions are now patched only once per
+  boot, through a small permanent stub (about 400 bytes, public
+  semaphore `AAText.patch`). QUIT switches the stub to pass-through and
+  waits until no task is inside AAText's code; the stub itself stays in
+  memory until the next reboot, and a restarted AAText switches it back
+  on. The vectors are never restored, so there is no window any more in
+  which a task could jump into code that was just freed.
+- AAText can now always be quit, also when another program patched the
+  same functions after it (before, it stayed in "pass-through mode").
+- Tested: 90 quit/start cycles on WinUAE and 30 on the A1200
+  (PiStorm/Emu68), each under continuous `Text()` load from two other
+  programs; AAText 0.54 also runs on top of the stub.
+
 ## Changes in 0.54
 
 - **Better names under "Install under another name".** A long font name
@@ -334,6 +350,23 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
   ![AATextManager: kurulacak fontlar, bir .ttc'nin her yüzü ayrı satır, seçilen fontun önizlemesiyle](docs/screenshots/aatextmanager.png)
 
 - Bitmap fontlara ve paletli (AGA) ekranlara dokunmaz.
+
+**0.55'teki değişiklikler:**
+
+- **Kapatma artık yazı çizen programlarla yarışmıyor.** graphics.library'nin
+  dört fonksiyonu artık her açılışta yalnızca bir kez, küçük ve kalıcı
+  bir ara kod üzerinden yamalanıyor (yaklaşık 400 bayt, genel semafor
+  `AAText.patch`). QUIT ara kodu geçiş moduna alır ve AAText'in kodunda
+  hiçbir görev kalmayana kadar bekler; ara kod bir sonraki açılışa
+  kadar bellekte kalır, yeniden başlatılan AAText onu tekrar açar.
+  Vektörler hiç geri yüklenmediği için bir görevin az önce silinmiş
+  koda atlayabileceği bir an artık yok.
+- AAText'ten sonra başka bir program aynı fonksiyonları yamalamış olsa
+  da AAText artık her zaman kapatılabilir (önceden "pass-through"
+  modunda kalıyordu).
+- Denendi: WinUAE'de 90, A1200'de (PiStorm/Emu68) 30 kapat/başlat;
+  her birinde iki program sürekli `Text()` çağırıyordu. AAText 0.54
+  de ara kodun üstünde çalışıyor.
 
 **0.54'teki değişiklikler:**
 

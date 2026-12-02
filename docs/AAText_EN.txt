@@ -603,7 +603,7 @@ Please include the output of the debug version:
 History
 -------
 
-0.55  (not released yet)
+0.55  (02.12.2026)
       Quitting no longer races with programs that are drawing text:
       the graphics.library functions are patched once per boot through
       a small permanent stub (about 400 bytes, public semaphore
