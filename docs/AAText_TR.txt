@@ -659,7 +659,7 @@ Lütfen debug sürümünün çıktısını ekleyin:
 Geçmiş
 ------
 
-0.56  (henüz yayınlanmadı)
+0.56  (02.12.2026)
       AATextPrefs: "Düzen > Yavaş işlemci için (68020/030)" daha hızlı
       ayarları seçer (alt piksel kapalı, gerçek ölçü ve kerning yok,
       hafif hinting, 512 KB önbellek); çizim yaklaşık %27 hızlanır,

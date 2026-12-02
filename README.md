@@ -60,6 +60,25 @@ and MUI programs — everything that draws text through `graphics.library`.
 
 Tested on AmigaOS 3.2.3 with WinUAE (UAEGFX) and PiStorm (Emu68).
 
+## Changes in 0.56
+
+- **Fallback font.** A new setting (`fallback <file>`, AATextPrefs:
+  Advanced) names a TrueType file for the characters a font does not
+  have, e.g. Turkish letters in a decorative font. They are drawn from it
+  at a matching size instead of a box. With the bitmap font's widths only
+  characters that fit their cell are taken, so layouts stay as they are.
+- **AATextManager checks the font format.** Web fonts (WOFF, WOFF2) and
+  fonts with bitmap sizes only are not installed, each with its own
+  message. After installing, it lists the characters of the chosen code
+  page the font lacks and tells whether the fallback font draws them or
+  they show as boxes (in the window and from the Shell).
+- **AATextPrefs: "Edit > For Slow CPUs (68020/030)".** Subpixel off, the
+  bitmap fonts' widths, no kerning, light hinting, 512 KB glyph cache.
+  Measured on WinUAE: drawing about 27% faster, almost all of it from
+  subpixel off. Not measured on a real 68020/030.
+- `AAText STATUS` shows the permanent patch stub: its address and how
+  many of the four vectors still point at it.
+
 ## Changes in 0.55
 
 - **Quitting no longer races with programs that are drawing text.**
@@ -350,6 +369,26 @@ başlıkları, Shell pencereleri, GadTools, ReAction ve MUI programları.
   ![AATextManager: kurulacak fontlar, bir .ttc'nin her yüzü ayrı satır, seçilen fontun önizlemesiyle](docs/screenshots/aatextmanager.png)
 
 - Bitmap fontlara ve paletli (AGA) ekranlara dokunmaz.
+
+**0.56'daki değişiklikler:**
+
+- **Yedek font.** Yeni bir ayar (`fallback <dosya>`, AATextPrefs:
+  Gelişmiş), bir fontta olmayan karakterler için bir TrueType dosyası
+  belirler, ör. süslü bir fontta Türkçe harfler. Bu karakterler kutu
+  yerine o dosyadan, fonta uygun boyutta çizilir. Bitmap fontun
+  genişlikleriyle sadece hücresine sığanlar alınır, düzenler bozulmaz.
+- **AATextManager font biçimini denetler.** Web fontları (WOFF, WOFF2) ve
+  sadece bitmap boyutları olan fontlar kurulmaz, her biri kendi
+  mesajıyla. Kurulumdan sonra seçilen kod sayfasından fontta olmayan
+  karakterleri listeler ve bunların yedek fonttan mı çizileceğini yoksa
+  kutu olarak mı görüneceğini söyler (pencerede ve Shell'den).
+- **AATextPrefs: "Düzen > Yavaş işlemci için (68020/030)".** Alt piksel
+  kapalı, bitmap fontun genişlikleri, kerning yok, hafif hinting, 512 KB
+  harf önbelleği. WinUAE'de ölçüldü: çizim yaklaşık %27 hızlanır,
+  neredeyse tamamı alt pikselin kapanmasından. Gerçek bir 68020/030'da
+  ölçülmedi.
+- `AAText STATUS` kalıcı yama ara kodunu gösterir: adresini ve dört
+  vektörden kaçının hâlâ onu gösterdiğini.
 
 **0.55'teki değişiklikler:**
 

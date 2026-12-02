@@ -638,7 +638,7 @@ Please include the output of the debug version:
 History
 -------
 
-0.56  (not released yet)
+0.56  (02.12.2026)
       AATextPrefs: "Edit > For Slow CPUs (68020/030)" sets the faster
       settings (subpixel off, no real metrics and kerning, light
       hinting, 512 KB cache); about 27% faster drawing, see "Speed".

@@ -2,7 +2,7 @@ Short:        Antialiased TrueType text, AmigaOS 3.x
 Author:       Serkan Dursun
 Uploader:     Serkan Dursun <blasterreal@gmail.com>
 Type:         util/wb
-Version:      0.55
+Version:      0.56
 Replaces:     util/wb/AAText.lha
 Architecture: m68k-amigaos >= 3.1.0
 Distribution: Aminet
@@ -69,6 +69,10 @@ tested yet; the ReAction GUIs need 3.2, use the MUI ones there.
 Please report your results: https://github.com/Sdursun/AAText/issues
 
 Changes since 0.34
+- 0.56: fallback font for characters a font does not have;
+  AATextManager rejects web fonts (WOFF/WOFF2) and bitmap-only fonts and
+  lists the characters of the code page a new font lacks; AATextPrefs
+  "Edit > For Slow CPUs (68020/030)"; STATUS shows the patch stub.
 - 0.55: graphics.library is patched once per boot through a small
   permanent stub: quitting no longer races with programs drawing text,
   and AAText can be quit even when another program patched after it.
